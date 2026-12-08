@@ -3,7 +3,8 @@
 // Searches public news for one heat source and widens step by step until something relevant turns up:
 //   1 facility name + event words   2 facility name   3 town at the point   4 district   5 named places within 25 km
 // A hit must be dated inside the event window, carry an event word (English or an Indian language) in its headline and
-// name the place searched for. Answers are cached for an hour. Sources: Google News RSS (India, English + Hindi),
+// name the place searched for. Answers are cached for an hour. Sources: Bing News RSS (India edition; Google News blocks
+// requests from Cloudflare's network with a 503 bot page),
 // OpenStreetMap Nominatim (place names) and a bundled GeoNames list of Indian towns (nearby places).
 
 import TOWNS from './towns.js';
@@ -22,16 +23,23 @@ const EVENT_WORDS = [
 const INDUSTRY_WORDS = ['factory', 'plant', 'company', 'industr', 'chemical', 'refinery', 'godown', 'warehouse', 'mill', 'boiler',
   'unit', 'gidc', 'midc', 'furnace', 'reactor', 'tanker', 'pharma', 'fertili', 'cracker', 'फैक्ट्री', 'कंपनी', 'कारखाना', 'फैक्टरी',
   'પ્લાન્ટ', 'કંપની', 'ફેક્ટરી', 'कारखान्या'];
-const QUERY_EVENTS = '(fire OR blast OR explosion OR leak OR आग OR विस्फोट)';
-const EDITIONS = [['en-IN', 'IN:en'], ['hi', 'IN:hi']];
 const GENERIC = new Set(['limited', 'ltd', 'private', 'pvt', 'india', 'plant', 'refinery', 'factory', 'industries', 'industry',
   'unit', 'works', 'company', 'corporation', 'power', 'station', 'thermal', 'steel', 'cement', 'chemical', 'chemicals', 'mine',
-  'mines', 'oil', 'gas', 'unnamed', 'generic', 'the', 'and', 'of']);
+  'mines', 'oil', 'gas', 'unnamed', 'generic', 'the', 'and', 'of', 'colony', 'nagar', 'sector', 'road', 'area', 'village',
+  'city', 'town', 'east', 'west', 'north', 'south', 'new', 'old', 'park', 'estate', 'phase', 'block', 'ward']);
 const MAX_STEP = 5;
 
 // ── pure helpers (tested in worker.test.mjs) ─────────────────────────────────────────────────────────────────────────────
 const ENTITIES = { '&amp;': '&', '&lt;': '<', '&gt;': '>', '&quot;': '"', '&#39;': "'", '&apos;': "'", '&nbsp;': ' ' };
 export const decode = s => s.replace(/&(amp|lt|gt|quot|#39|apos|nbsp);/g, m => ENTITIES[m]).replace(/&#(\d+);/g, (_, n) => String.fromCodePoint(+n));
+
+/** Bing wraps article links in a click-tracking redirect; the article URL is its url parameter. */
+export function unwrap(link) {
+  try {
+    const u = new URL(link);
+    return u.hostname.endsWith('bing.com') && u.searchParams.get('url') ? u.searchParams.get('url') : link;
+  } catch { return link; }
+}
 
 export function parseRss(xml) {
   const items = [];
@@ -40,10 +48,10 @@ export function parseRss(xml) {
       const r = m[1].match(new RegExp(`<${tag}[^>]*>([\\s\\S]*?)</${tag}>`));
       return r ? decode(r[1].replace(/<!\[CDATA\[|\]\]>/g, '')).trim() : '';
     };
-    const source = get('source');
+    const source = get('source') || get('News:Source');
     let title = get('title');
     if (source && title.endsWith(` - ${source}`)) title = title.slice(0, -(source.length + 3));
-    items.push({ title, link: get('link'), date: get('pubDate'), source });
+    items.push({ title, link: unwrap(get('link')), date: get('pubDate'), source });
   }
   return items;
 }
@@ -54,12 +62,13 @@ export function keyTokens(name) {
     .filter(w => w.length >= 4 && !GENERIC.has(w));
 }
 
-export function relevant(item, place, fromMs, toMs, industrial = false) {
+export function relevant(item, place, fromMs, toMs, industrial = false, allWords = false) {
   const t = item.title.toLowerCase();
   if (!EVENT_WORDS.some(w => t.includes(w))) return false;
   if (industrial && !INDUSTRY_WORDS.some(w => t.includes(w))) return false;
   const tokens = keyTokens(place);
-  if (tokens.length && !tokens.some(w => t.includes(w))) return false;
+  // a facility can be named loosely in news (any of its words); a place must be named in full
+  if (tokens.length && !(allWords ? tokens.every(w => t.includes(w)) : tokens.some(w => t.includes(w)))) return false;
   const d = Date.parse(item.date);
   return Number.isFinite(d) && d >= fromMs - 86400e3 && d <= toMs + 3 * 86400e3;
 }
@@ -102,15 +111,12 @@ async function getJson(url) {
   return r.json();
 }
 
-async function news(query, p) {
-  const shift = (ms, days) => new Date(ms + days * 86400e3).toISOString().slice(0, 10);
-  const q = `${query} after:${shift(p.fromMs, -1)} before:${shift(p.toMs, 4)}`;
-  const all = await Promise.all(EDITIONS.map(async ([hl, ceid]) => {
-    const r = await fetch(`https://news.google.com/rss/search?q=${encodeURIComponent(q)}&hl=${hl}&gl=IN&ceid=${ceid}`,
-      { headers: { 'User-Agent': UA }, cf: { cacheTtl: 3600 }, signal: AbortSignal.timeout(8000) });
-    return r.ok ? parseRss(await r.text()) : [];
-  }));
-  return all.flat();
+/** Bing News RSS. Plain queries only: quotes and OR make it return nothing. Recent events: newest first. */
+async function news(query, recent) {
+  const sort = recent ? '&qft=sortbydate%3d%221%22' : '';
+  const r = await fetch(`https://www.bing.com/news/search?q=${encodeURIComponent(query)}&format=rss&mkt=en-IN&count=50${sort}`,
+    { headers: { 'User-Agent': UA }, cf: { cacheTtl: 3600 }, signal: AbortSignal.timeout(8000) });
+  return r.ok ? parseRss(await r.text()) : [];
 }
 
 async function placeNames(lat, lon) {
@@ -135,11 +141,12 @@ export function nearbyTowns(lat, lon, skip, towns = TOWNS) {
 async function search(p) {
   const tried = [];
   const mid = (p.fromMs + p.toMs) / 2;
-  const attempt = async (step, label, place, distance, query) => {
+  const recent = p.toMs > Date.now() - 30 * 86400e3;
+  const attempt = async (step, label, place, distance, queries) => {
     if (step < p.start) return null;
     let items = [];
     try {
-      items = dedupe((await news(query, p)).filter(i => relevant(i, place, p.fromMs, p.toMs, step === 4)))
+      items = dedupe((await Promise.all(queries.map(q => news(q, recent)))).flat().filter(i => relevant(i, place, p.fromMs, p.toMs, step === 4, step >= 3)))
         .sort((a, b) => Math.abs(Date.parse(a.date) - mid) - Math.abs(Date.parse(b.date) - mid)).slice(0, 8);
     } catch (e) {
       tried.push({ step, label, place, distance_km: distance, error: String(e.message || e) });
@@ -150,23 +157,23 @@ async function search(p) {
   };
   let hit = null;
   if (p.name) {
-    hit = await attempt(1, 'exact facility', p.name, 0, `"${p.name}" ${QUERY_EVENTS}`)
-       || await attempt(2, 'facility name', p.name, 0, `${keyTokens(p.name).join(' ')} ${QUERY_EVENTS}`);
+    hit = await attempt(1, 'exact facility', p.name, 0, [`${p.name} fire`, `${p.name} blast`])
+       || await attempt(2, 'facility name', p.name, 0, [`${keyTokens(p.name).join(' ')} fire`, `${keyTokens(p.name).join(' ')} explosion`]);
   }
   let names = { town: '', district: '', state: '' };
   if (!hit && p.start <= MAX_STEP) {
     try { names = await placeNames(p.lat, p.lon); } catch (e) { tried.push({ step: 3, label: 'place lookup', error: String(e.message || e) }); }
   }
-  if (!hit && names.town) hit = await attempt(3, 'same town', names.town, 0, `"${names.town}" ${QUERY_EVENTS}`);
+  if (!hit && names.town) hit = await attempt(3, 'same town', names.town, 0, [`${names.town} fire`, `${names.town} blast`]);
   if (!hit && names.district) {
-    hit = await attempt(4, 'district', names.district, null, `"${names.district}" (factory OR plant OR industrial OR company) ${QUERY_EVENTS}`);
+    hit = await attempt(4, 'district', names.district, null, [`${names.district} factory fire`, `${names.district} chemical fire`]);
   }
   if (!hit && p.start <= 5) {
     try {
       const skip = new Set([names.town, names.district].filter(Boolean).map(s => s.toLowerCase()));
       // all nearby places at once; the nearest one with news wins
       const places = nearbyTowns(p.lat, p.lon, skip);
-      const hits = await Promise.all(places.map(pl => attempt(5, 'nearby', pl.name, Math.round(pl.km * 10) / 10, `"${pl.name}" ${QUERY_EVENTS}`)));
+      const hits = await Promise.all(places.map(pl => attempt(5, 'nearby', pl.name, Math.round(pl.km * 10) / 10, [`${pl.name} fire`])));
       hit = hits.find(Boolean) || null;
     } catch (e) { tried.push({ step: 5, label: 'nearby places', error: String(e.message || e) }); }
   }

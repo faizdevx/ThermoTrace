@@ -44,6 +44,7 @@ jobs:
       THERMAL_BASELINE_DIR: ${{ github.workspace }}/run/baseline
       THERMAL_SITES_FROM_DB: "1"
       THERMAL_IMAGERY: "false"     # no on-demand imagery on a static site
+      NEWS_URL: ${{ vars.NEWS_URL }}   # news Worker (news-worker/); empty = no news panel, no prefetch
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
         with: { persist-credentials: false }
@@ -82,7 +83,7 @@ jobs:
 
       - name: Static build
         working-directory: industrial-gis/frontend
-        env: { VITE_STATIC_DATA: "1", REPO_NAME: "${{ github.event.repository.name }}" }
+        env: { VITE_STATIC_DATA: "1", VITE_NEWS_URL: "${{ vars.NEWS_URL }}", REPO_NAME: "${{ github.event.repository.name }}" }
         run: |
           npm ci
           npx vite build --base="/$REPO_NAME/" --outDir ../../site

@@ -5,6 +5,8 @@
 from __future__ import annotations
 
 import json
+import os
+from datetime import datetime, timedelta
 import sys
 from pathlib import Path
 
@@ -23,6 +25,37 @@ FILES = {
 LIST_FIELDS = ["source_id", "thermal_class", "thermal_label", "class_confidence", "frp_max", "frp_mean", "frp_total", "alert_level",
                "alert_text", "first_seen", "last_seen", "n_days", "n_detections", "site_name", "site_kind", "site_within", "state",
                "baseline_scope", "baseline_known"]
+
+
+
+def news_params(props: dict, lon: float, lat: float) -> dict:
+    """Same question the site asks on a click (industrial-gis/frontend/src/services/newsApi.ts newsParams)."""
+    to = datetime.fromisoformat(props["last_seen"].replace("Z", "+00:00"))
+    frm = max(datetime.fromisoformat(props["first_seen"].replace("Z", "+00:00")), to - timedelta(days=44))
+    q = {"lat": f"{lat:.4f}", "lon": f"{lon:.4f}", "from": frm.date().isoformat(), "to": to.date().isoformat()}
+    if props.get("site_within") and props.get("site_name"):
+        q["name"] = props["site_name"]
+    return q
+
+
+def prefetch_news(s, news_url: str, alerts: list, features: list, out: Path) -> None:
+    """Open alerts get their news search done ahead, so the panel answers at once (the Worker caches for an hour)."""
+    by_id = {f["properties"]["source_id"]: f for f in features}
+    out.mkdir(exist_ok=True)
+    done = 0
+    for a in alerts:
+        f = by_id.get(a.get("source_id"))
+        if a.get("status") != "open" or not f:
+            continue
+        lon, lat = f["geometry"]["coordinates"]
+        try:
+            r = s.get(f"{news_url}/search", params=news_params(f["properties"], lon, lat), timeout=60)
+            if r.ok:
+                (out / f"{a['source_id']}.json").write_text(r.text, encoding="utf-8")
+                done += 1
+        except requests.RequestException as exc:          # news is extra: never fail the publish over it
+            print("news prefetch failed:", a.get("source_id"), exc)
+    print(f"news/*.json                  {done} alerts")
 
 
 def main(out: Path, api: str) -> int:
@@ -66,6 +99,9 @@ def main(out: Path, api: str) -> int:
         if r.ok:
             (out / "alerts" / f"{a['alert_id']}.json").write_text(r.text, encoding="utf-8")
     print(f"alerts/*.json                {len(alerts)} files")
+    news_url = os.getenv("NEWS_URL", "").rstrip("/")
+    if news_url:
+        prefetch_news(s, news_url, alerts, features, out / "news")
     if failed:
         print("FAILED:", *failed, sep="\n  ")
     # the thermal layer is the site; without it there is nothing worth publishing

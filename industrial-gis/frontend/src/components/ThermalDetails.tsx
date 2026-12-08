@@ -4,6 +4,7 @@ import { STATIC_DATA } from '@/services/staticApi';
 import { baselineSummary, MONTH_LABELS, type Deviation } from '@/components/baselineSummary';
 import { modelOpinion } from '@/components/modelOpinion';
 import { imageryEvidence } from '@/components/imageryEvidence';
+import { NewsPanel } from '@/components/NewsPanel';
 import type { ThermalClassInfo, ThermalDetection, ThermalFeature, ThermalImagery, ThermalProperties } from '@/types/industrial';
 
 const NA = 'Not available';
@@ -272,6 +273,10 @@ export function ThermalDetails({ feature, info, gone, onClose }: Props) {
 
           <Row k="Land cover around the source (ESA WorldCover 2021)">
             {p.lc_dominant ? <>{p.lc_dominant} dominant · crop {Math.round((p.lc_crop ?? 0) * 100)}% · natural vegetation {Math.round((p.lc_vegetation ?? 0) * 100)}% · built {Math.round((p.lc_built ?? 0) * 100)}% · bare {Math.round((p.lc_bare ?? 0) * 100)}%</> : NA}
+          </Row>
+
+          <Row k="What's happening here? (news)">
+            <NewsPanel query={{ sourceId: p.source_id, lat, lon, name: p.site_within ? p.site_name : null, firstSeen: p.first_seen, lastSeen: p.last_seen }} />
           </Row>
 
           <Row k="Satellite imagery (Sentinel-2 after / before, dNBR, SWIR hot pixels; Landsat thermal)">

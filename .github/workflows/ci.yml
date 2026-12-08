@@ -68,3 +68,6 @@ jobs:
       - run: npx tsc --noEmit
       - run: npm test
       - run: npm run build
+      - name: News Worker unit tests
+        working-directory: news-worker
+        run: node --test worker.test.mjs

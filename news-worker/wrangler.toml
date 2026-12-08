@@ -1,0 +1,5 @@
+# Cloudflare Worker for the "What's happening here?" news search (worker.js). Deploy: npx wrangler@4 deploy (from this folder)
+name = "thermotrace-news"
+main = "worker.js"
+compatibility_date = "2026-11-01"
+workers_dev = true

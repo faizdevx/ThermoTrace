@@ -43,6 +43,13 @@ test('a place must be named in full; colony and nagar do not identify it', () =>
   assert.deepEqual(keyTokens('Rabari Colony'), ['rabari']);
 });
 
+test('event words stand alone: a German Kostenexplosion is not an explosion', () => {
+  const de = { title: 'Barmer beklagt Kostenexplosion in Bayern', date: 'Tue, 17 Nov 2026 08:00:00 GMT' };
+  assert.ok(!relevant(de, 'Barmer Refinery', day('2026-11-17'), day('2026-11-17')));
+  assert.ok(relevant({ ...de, title: 'Explosion at Barmer refinery unit' }, 'Barmer Refinery', day('2026-11-17'), day('2026-11-17')));
+  assert.ok(relevant({ ...de, title: 'Fires at Barmer refinery' }, 'Barmer Refinery', day('2026-11-17'), day('2026-11-17')));
+});
+
 test('identifying words skip generic ones', () => {
   assert.deepEqual(keyTokens('Bina Refinery Limited'), ['bina']);
   assert.deepEqual(keyTokens('Unnamed factory generic'), []);

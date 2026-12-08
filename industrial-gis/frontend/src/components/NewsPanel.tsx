@@ -60,7 +60,7 @@ export function NewsPanel({ query }: { query: NewsQuery }) {
             )}
             {searched.length > 0 && <p style={{ margin: '6px 0 0', fontSize: 12, color: '#64748b' }}>Searched: {searched.join(' · ')}</p>}
             <p style={{ margin: '6px 0 0', fontSize: 12, color: '#64748b' }}>
-              News reports are unverified leads, not confirmation. Google News (India, English and Hindi).
+              News reports are unverified leads, not confirmation. Source: Bing News (India edition).
             </p>
             {r.found && r.next_step && <button onClick={() => run(r.next_step!)} style={{ ...btn, marginTop: 6 }}>Search wider</button>}
           </div>

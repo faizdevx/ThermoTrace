@@ -45,6 +45,10 @@ def load(state: Path, live: Path) -> None:
         # nobody closes alerts on the public site: keep the last ALERT_KEEP_DAYS (dedupe needs only 6 h of them)
         cur.execute("DELETE FROM alerts WHERE created_at < now() - make_interval(days => %s)", (int(os.getenv("ALERT_KEEP_DAYS", "7")),))
         print("pruned", cur.rowcount, "old alerts")
+        # one open alert per facility: a site that stays hot re-alerts every 6 h, and nobody closes them on the public site
+        cur.execute("""DELETE FROM alerts a USING alerts b
+                       WHERE a.facility_key = b.facility_key AND a.status = 'open' AND a.created_at < b.created_at""")
+        print("collapsed", cur.rowcount, "repeat alerts")
         cur.execute("SELECT setval(pg_get_serial_sequence('thermal_runs', 'id'), COALESCE((SELECT max(id) FROM thermal_runs), 1))")
     live.mkdir(parents=True, exist_ok=True)
     for name in LIVE_FILES:

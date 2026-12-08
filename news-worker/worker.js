@@ -62,10 +62,13 @@ export function keyTokens(name) {
     .filter(w => w.length >= 4 && !GENERIC.has(w));
 }
 
+// Latin words must stand alone ("Kostenexplosion" is not an explosion); Indian scripts have no such compounds
+const has = (t, w) => (/^[a-z ]+$/.test(w) ? new RegExp(`(^|[^a-z])${w}`).test(t) : t.includes(w));
+
 export function relevant(item, place, fromMs, toMs, industrial = false, allWords = false) {
   const t = item.title.toLowerCase();
-  if (!EVENT_WORDS.some(w => t.includes(w))) return false;
-  if (industrial && !INDUSTRY_WORDS.some(w => t.includes(w))) return false;
+  if (!EVENT_WORDS.some(w => has(t, w))) return false;
+  if (industrial && !INDUSTRY_WORDS.some(w => has(t, w))) return false;
   const tokens = keyTokens(place);
   // a facility can be named loosely in news (any of its words); a place must be named in full
   if (tokens.length && !(allWords ? tokens.every(w => t.includes(w)) : tokens.some(w => t.includes(w)))) return false;
@@ -196,7 +199,7 @@ export default {
     let p;
     try { p = parseParams(url); } catch (e) { return new Response(JSON.stringify({ error: e.message }), { status: 400, headers }); }
     // one cache entry per normalised question, whoever asks
-    const key = new Request(`https://cache.thermotrace/search?${[p.lat.toFixed(3), p.lon.toFixed(3), p.from, p.to, p.name, p.start].join('|')}`);
+    const key = new Request(`https://cache.thermotrace/v2/search?${[p.lat.toFixed(3), p.lon.toFixed(3), p.from, p.to, p.name, p.start].join('|')}`);
     const cache = caches.default;
     const hit = await cache.match(key);
     if (hit) return new Response(hit.body, { headers: { ...headers, 'X-Cache': 'hit' } });

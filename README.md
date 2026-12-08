@@ -503,23 +503,41 @@ Code: see `LICENSE`. Data: © OpenStreetMap contributors (ODbL 1.0); NASA FIRMS 
 | **Map** | Every heat source NASA's VIIRS satellites saw over India in the last ~2 weeks, coloured by class: red = persistent industrial heat, orange = possible industrial fire, purple = persistent heat with no mapped facility; crop and forest fires appear as a faint density grid when zoomed out and as dots from zoom 8. The cards on top count sources, open alerts, industrial classes, new heat and the 12,762 mapped facilities. |
 | **Thermal panel** (left) | Turn classes on and off, pick the time window (24 h / 3 days / all), set a minimum fire power, or show alerts only. The badge shows how old the newest detection is (`live` / `delayed`). |
 | **Search box** | Type a plant, mine or refinery name and pick it: the map flies there. Press `/` to jump to it, `?` for the quick guide. |
-| **Alerts** (red button) | Abnormal heat at industrial sites: a likely industrial fire, or heat far above the site's own 365-day baseline (for example "+12.6 sd vs own baseline"). Open one for the reasons in words and its timeline. The public site lists the last 7 days of alerts. |
-| **Click a dot** | Class and confidence, nearest facility, the trained model's second opinion, comparison with the site's own history, land cover. |
+| **Alerts** (red button) | Abnormal heat at industrial sites: a likely industrial fire, or heat far above the site's own 365-day baseline (for example "+12.6 sd vs own baseline"). Open one for the reasons in words and its timeline. The public site lists the last 7 days of alerts, one per facility (the newest). |
+| **Click a dot** | Class and confidence, nearest facility, the trained model's second opinion, comparison with the site's own history, land cover, and **What's happening here?** - a news search for that place and those dates (below). |
 | **Click a facility** (tick *Facilities* under Layers) | Name, kind, capacity and which databases list it. |
-| **3D Globe** | The same sources as columns whose height grows with fire power, on NASA satellite imagery (daily true colour, night lights, Blue Marble) with terrain relief. |
-| **Dashboard** | Alerts today, source totals, industrial share, class mix over time, top states, and the model card with its accuracy and caveats. |
+| **3D Globe** | The same sources as columns whose height grows with fire power, on NASA satellite imagery. Opens on Blue Marble; daily true colour, night lights, streets and terrain relief are one click away. |
+| **Dashboard** | Alerts today, source totals, industrial share, class mix over time, top states, and the model card with its accuracy and caveats. *Newest detection* also says when the data was last checked, so a quiet night does not look like a frozen site. |
+
+### What's happening here? (news search)
+
+Every source panel has a **Search the news** button. It looks for public news about that place within the detection dates, and widens step by step until it finds something:
+
+| Step | Searches | Shown as |
+|---|---|---|
+| 1 | the matched facility's name + fire / blast | *At this facility* |
+| 2 | the facility's distinctive words + fire / explosion | *Facility mentioned* |
+| 3 | the town or village at the point (OpenStreetMap Nominatim) | *Same town* |
+| 4 | the district, industrial headlines only (factory, chemical, godown...) | *Same district* |
+| 5 | towns of 15,000+ people within 40 km, nearest first (GeoNames) | *Nearby town: Khurai (18 km away)* |
+
+A headline counts only if it is dated inside the detection window (1 day before to 3 days after), contains a fire / blast / explosion / leak word as a whole word (English, Hindi, Gujarati, Marathi, Tamil, Telugu, Bengali) and names the place. The panel lists the headlines with outlet and date, says which places were searched, and offers **Search wider** to continue the ladder. Open alerts are searched ahead of time by the publishing job, so they answer at once.
+
+The search runs in a small Cloudflare Worker (`news-worker/`, free tier) because news sites refuse requests from other websites' pages. It uses Bing News RSS (India edition); Google News blocks Cloudflare's network. Answers are cached for an hour; only Indian coordinates and windows of up to 45 days are accepted. News is an unverified lead, never confirmation; no news does not mean no fire. Deploy: `cd news-worker && npx wrangler@4 deploy`, then set the repository variable `NEWS_URL` to the Worker's address.
 
 ### How it stays up to date
 
-There is no server. A scheduled GitHub Actions job (`.github/workflows/pages.yml`) does the work every 20 minutes (at :07, :27 and :47 past each hour):
+There is no server. A GitHub Actions job (`.github/workflows/pages.yml`) does the work every 15 minutes: a free cron-job.org timer starts it (GitHub's own schedule, kept as a backup, ran only about once in 10 hours):
 
 1. starts a temporary PostGIS database and loads the saved state (facilities, boundaries, the 365-day baseline, current sources, alerts) from the `pages-state` branch;
 2. downloads the newest NASA FIRMS VIIRS detections, clusters them, matches them to facilities, classifies them and runs the alert rules - the same code as the full app;
 3. saves the updated state back to `pages-state`;
-4. asks the real API for every view, saves the answers as JSON files and publishes them with the app on GitHub Pages.
+4. asks the real API for every view, searches the news for open alerts, saves the answers as JSON files and publishes them with the app on GitHub Pages.
+
+The job that installs packages runs with a read-only token; saving the state and deploying the site are separate jobs (see `docs/SECURITY.md`).
 
 An open page reloads the data every 5 minutes; reloading the page shows the newest run at once. NASA publishes detections about 3 hours after the satellite pass, so a fire appears on the site roughly 3-4 hours after it was seen from space. If FIRMS is unreachable, the site keeps the last data and the age badge says how old it is.
 
 ### What the live site does not do
 
-It is a read-only snapshot: no sign-in, no Confirm / Reject decisions, no downloads or PDF reports, no on-demand Sentinel-2 / Landsat imagery checks, no district outlines and no OSM pilot layer. Those need the full stack (`docker compose up -d`, see Quick start, or a VM: `docs/DEPLOY.md`, `docs/DEPLOY_ORACLE_FREE.md`). GitHub pauses scheduled jobs after 60 days without repository activity; if the site stops updating, re-enable the workflow in the Actions tab. Details: [docs/DEPLOY_PAGES.md](docs/DEPLOY_PAGES.md).
+It is a read-only snapshot: no sign-in, no Confirm / Reject decisions, no downloads or PDF reports, no on-demand Sentinel-2 / Landsat imagery checks, no district outlines and no OSM pilot layer. Those need the full stack (`docker compose up -d`, see Quick start, or a VM: `docs/DEPLOY.md`, `docs/DEPLOY_ORACLE_FREE.md`). If the site stops updating, check the cron-job.org job (its GitHub token expires on 16 Feb 2027: create a new one with Actions read/write on this repository only and paste it into the job's `Authorization: Bearer ...` header) and that the workflow is enabled in the Actions tab. Details: [docs/DEPLOY_PAGES.md](docs/DEPLOY_PAGES.md).

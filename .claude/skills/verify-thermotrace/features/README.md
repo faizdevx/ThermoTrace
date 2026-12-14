@@ -10,3 +10,5 @@ One file per user-facing feature of the public web app. Each says what it is, ho
 | Facility search | [facility-search.md](facility-search.md) | `steps/facility-search.json` |
 | Dashboard | [dashboard.md](dashboard.md) | `steps/dashboard.json` |
 | 3D globe | [globe.md](globe.md) | `steps/globe.json` |
+
+`steps/smoke.json` is the publish gate: map and cards, one source panel (through the inbox, or the search box when no alert is open) and the dashboard. `.github/workflows/pages.yml` runs it against the built site before deploying.

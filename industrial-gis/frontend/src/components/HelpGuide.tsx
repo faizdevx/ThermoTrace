@@ -45,15 +45,15 @@ export function HelpGuide({ open, onClose }: { open: boolean; onClose: () => voi
       onClick={done}>
       <div onClick={e => e.stopPropagation()}
         style={{ background: '#fff', borderRadius: 18, padding: '22px 24px', maxWidth: 440, width: '100%', boxShadow: '0 20px 60px rgba(15,23,42,0.35)' }}>
-        <p style={{ margin: 0, fontSize: 12, fontWeight: 700, color: '#0369a1', letterSpacing: '0.12em', textTransform: 'uppercase' }}>
+        <p style={{ margin: 0, fontSize: 12, fontWeight: 700, color: 'var(--tt-text-accent)', letterSpacing: '0.12em', textTransform: 'uppercase' }}>
           Quick guide {i + 1} / {STEPS.length}
         </p>
-        <h2 style={{ margin: '4px 0 8px', fontSize: 19, color: '#0f172a' }}>{STEPS[i].title}</h2>
+        <h2 style={{ margin: '4px 0 8px', fontSize: 19, color: 'var(--tt-text)' }}>{STEPS[i].title}</h2>
         <p style={{ margin: 0, fontSize: 14, lineHeight: 1.55, color: '#334155' }}>{STEPS[i].body}</p>
         <div style={{ display: 'flex', gap: 8, marginTop: 18, alignItems: 'center' }}>
-          <button onClick={done} style={{ border: 'none', background: 'none', color: '#64748b', cursor: 'pointer', fontSize: 13 }}>Skip</button>
+          <button onClick={done} style={{ border: 'none', background: 'none', color: 'var(--tt-text-muted)', cursor: 'pointer', fontSize: 13 }}>Skip</button>
           <span style={{ flex: 1 }} />
-          {i > 0 && <button onClick={() => setI(i - 1)} style={{ padding: '7px 14px', borderRadius: 99, border: '1px solid #cbd5e1', background: '#fff', cursor: 'pointer', fontSize: 13 }}>Back</button>}
+          {i > 0 && <button onClick={() => setI(i - 1)} style={{ padding: '7px 14px', borderRadius: 99, border: '1px solid var(--tt-border-strong)', background: '#fff', cursor: 'pointer', fontSize: 13 }}>Back</button>}
           <button onClick={() => (last ? done() : setI(i + 1))} autoFocus
             style={{ padding: '7px 18px', borderRadius: 99, border: 'none', background: '#0f172a', color: '#fff', cursor: 'pointer', fontSize: 13, fontWeight: 700 }}>
             {last ? 'Got it' : 'Next'}

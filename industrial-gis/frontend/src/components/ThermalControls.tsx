@@ -29,11 +29,11 @@ export function ThermalControls({ t }: { t: ThermalState }) {
         onClick={() => setOpen(o => !o)}
         aria-expanded={open}
         style={{ width: '100%', display: 'flex', alignItems: 'center', gap: 8, padding: '9px 12px', border: 'none',
-                 background: 'transparent', cursor: 'pointer', textAlign: 'left', fontWeight: 700, color: '#0f172a' }}
+                 background: 'transparent', cursor: 'pointer', textAlign: 'left', fontWeight: 700, color: 'var(--tt-text)' }}
       >
         <span style={{ color: '#ea580c', display: 'inline-flex' }}><Icon name="flame" size={18} /></span>
         <span style={{ flex: 1 }}>Thermal sources (NASA FIRMS)</span>
-        {alerts > 0 && <span style={{ background: '#dc2626', color: '#fff', borderRadius: 99, padding: '1px 8px', fontSize: 12 }}>{alerts} alerting source{alerts > 1 ? 's' : ''}</span>}
+        {alerts > 0 && <span style={{ background: 'var(--tt-danger)', color: '#fff', borderRadius: 99, padding: '1px 8px', fontSize: 12 }}>{alerts} alerting source{alerts > 1 ? 's' : ''}</span>}
         <span>{open ? '▾' : '▸'}</span>
       </button>
       {open && (
@@ -43,15 +43,15 @@ export function ThermalControls({ t }: { t: ThermalState }) {
             Show thermal layer
           </label>
           {t.error && (
-            <p role="alert" style={{ color: '#b91c1c', margin: '4px 0' }}>
+            <p role="alert" style={{ color: 'var(--tt-text-danger)', margin: '4px 0' }}>
               Unable to load thermal data ({t.error}). Check your connection, then{' '}
-              <button onClick={t.refresh} style={{ color: '#0369a1', background: 'none', border: 'none', padding: 0, cursor: 'pointer', textDecoration: 'underline', font: 'inherit' }}>try again</button>.
+              <button onClick={t.refresh} style={{ color: 'var(--tt-text-accent)', background: 'none', border: 'none', padding: 0, cursor: 'pointer', textDecoration: 'underline', font: 'inherit' }}>try again</button>.
             </p>
           )}
           {t.enabled && !t.error && (
             <>
-              <p style={{ margin: '0 0 6px', color: '#64748b' }}>
-                {t.stats ? <><strong style={{ color: '#0f172a' }}>{t.stats.total_sources.toLocaleString()}</strong> sources from{' '}
+              <p style={{ margin: '0 0 6px', color: 'var(--tt-text-muted)' }}>
+                {t.stats ? <><strong style={{ color: 'var(--tt-text)' }}>{t.stats.total_sources.toLocaleString()}</strong> sources from{' '}
                   {t.stats.detections.toLocaleString()} VIIRS detections</> : 'Loading…'}
                 {age != null && fresh !== 'replay' && <> · newest {formatAge(age)} old</>}
                 {fresh && <span style={{ marginLeft: 6, color: fresh === 'live' ? '#15803d' : fresh === 'replay' ? '#6d28d9' : '#b45309', fontWeight: 700 }}>
@@ -63,7 +63,7 @@ export function ThermalControls({ t }: { t: ThermalState }) {
                     <input type="checkbox" checked={t.active.has(c.id)} onChange={() => t.toggleClass(c.id)} />
                     <span style={{ width: 11, height: 11, borderRadius: '50%', background: c.color, flexShrink: 0 }} />
                     <span style={{ flex: 1 }}>{c.label}</span>
-                    <span style={{ color: '#64748b' }}>{t.stats?.by_class[c.id]?.toLocaleString() ?? 0}</span>
+                    <span style={{ color: 'var(--tt-text-muted)' }}>{t.stats?.by_class[c.id]?.toLocaleString() ?? 0}</span>
                   </label>
                 ))}
               </div>
@@ -84,17 +84,17 @@ export function ThermalControls({ t }: { t: ThermalState }) {
                   Alerts only
                 </label>
               </div>
-              {!auth.can('analyst') ? <p style={{ margin: '8px 0 0', color: '#64748b' }}>Downloads need the analyst role.</p> : null}
+              {!auth.can('analyst') ? <p style={{ margin: '8px 0 0', color: 'var(--tt-text-muted)' }}>Downloads need the analyst role.</p> : null}
               <div style={{ marginTop: 8, display: auth.can('analyst') ? 'flex' : 'none', gap: 6, alignItems: 'center' }}>
-                <span style={{ color: '#64748b' }}>Export:</span>
+                <span style={{ color: 'var(--tt-text-muted)' }}>Export:</span>
                 {(['csv', 'geojson'] as const).map(f => (
                   <a key={f} href={thermalExportUrl(f, t.filters)} download
-                     style={{ padding: '2px 9px', border: '1px solid #cbd5e1', borderRadius: 7, color: '#0f172a', textDecoration: 'none', fontWeight: 600 }}>
+                     style={{ padding: '2px 9px', border: '1px solid var(--tt-border-strong)', borderRadius: 7, color: 'var(--tt-text)', textDecoration: 'none', fontWeight: 600 }}>
                     {f === 'csv' ? 'CSV' : 'GeoJSON'}
                   </a>
                 ))}
               </div>
-              <p style={{ margin: '8px 0 0', fontSize: 12, color: '#64748b', lineHeight: 1.4 }}>
+              <p style={{ margin: '8px 0 0', fontSize: 12, color: 'var(--tt-text-muted)', lineHeight: 1.4 }}>
                 Classes are heuristic evidence scores, not confirmed causes. Data: NASA FIRMS VIIRS (~3 h latency), OpenStreetMap, ESA WorldCover.
               </p>
             </>

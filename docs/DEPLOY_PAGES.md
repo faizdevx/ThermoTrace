@@ -13,6 +13,7 @@ pages-state branch ──load──> PostGIS (service container) ──FIRMS cyc
   `python -m src.thermal.cli refresh` and force-pushes the changed tables back as a single commit (`deploy/pages/state.py`).
 * **Answers.** `deploy/pages/crawl.py` saves what the real API returns for every view the app needs; the app built with
   `VITE_STATIC_DATA=1` reads those files (`industrial-gis/frontend/src/services/staticApi.ts`) and applies the thermal filters itself.
+* **Smoke test.** Before the deploy job, the built site is served locally and driven in headless Chrome (map and cards, one source panel, dashboard). A failure stops the publish and uploads the screenshots as the `smoke-evidence` artifact.
 * **If FIRMS is down** the run still publishes the last state; the status badge shows its age.
 
 ## Limits

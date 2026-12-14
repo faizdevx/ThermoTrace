@@ -25,16 +25,16 @@ export function NewsPanel({ query }: { query: NewsQuery }) {
       .then(result => setState({ status: 'done', result }))
       .catch(e => setState({ status: 'error', message: e instanceof Error ? e.message : String(e) }));
   };
-  const btn: React.CSSProperties = { padding: '6px 12px', borderRadius: 8, border: '1px solid #cbd5e1', background: '#fff', cursor: 'pointer', fontSize: 12.5, fontWeight: 600 };
+  const btn: React.CSSProperties = { padding: '6px 12px', borderRadius: 8, border: '1px solid var(--tt-border-strong)', background: '#fff', cursor: 'pointer', fontSize: 12.5, fontWeight: 600 };
 
   return (
     <div data-testid="news-panel">
       {state.status === 'idle' && (
         <button onClick={() => run()} style={btn}>Search the news for this place and dates</button>
       )}
-      {state.status === 'loading' && <span style={{ fontSize: 12.5, color: '#64748b' }}>Searching news: facility, town, district, then nearby towns…</span>}
+      {state.status === 'loading' && <span style={{ fontSize: 12.5, color: 'var(--tt-text-muted)' }}>Searching news: facility, town, district, then nearby towns…</span>}
       {state.status === 'error' && (
-        <span style={{ fontSize: 12.5, color: '#b91c1c' }}>{state.message} <button onClick={() => run()} style={btn}>Retry</button></span>
+        <span style={{ fontSize: 12.5, color: 'var(--tt-text-danger)' }}>{state.message} <button onClick={() => run()} style={btn}>Retry</button></span>
       )}
       {state.status === 'done' && (() => {
         const r = state.result;
@@ -47,19 +47,19 @@ export function NewsPanel({ query }: { query: NewsQuery }) {
                 <ul style={{ margin: 0, paddingLeft: 18, display: 'grid', gap: 6 }}>
                   {(r.items ?? []).map(i => (
                     <li key={i.link} style={{ fontSize: 12.5, lineHeight: 1.4 }}>
-                      <a href={i.link} target="_blank" rel="noopener noreferrer" style={{ color: '#0369a1' }}>{i.title}</a>
-                      <span style={{ color: '#64748b' }}> · {i.source} · {new Date(i.date).toLocaleDateString()}</span>
+                      <a href={i.link} target="_blank" rel="noopener noreferrer" style={{ color: 'var(--tt-text-accent)' }}>{i.title}</a>
+                      <span style={{ color: 'var(--tt-text-muted)' }}> · {i.source} · {new Date(i.date).toLocaleDateString()}</span>
                     </li>
                   ))}
                 </ul>
               </>
             ) : (
-              <p style={{ margin: 0, fontSize: 12.5, color: '#475569' }}>
+              <p style={{ margin: 0, fontSize: 12.5, color: 'var(--tt-text-secondary)' }}>
                 No news found{r.window ? ` for ${r.window.from} to ${r.window.to}` : ''} within 40 km. The satellite saw heat; there may be no public report yet.
               </p>
             )}
-            {searched.length > 0 && <p style={{ margin: '6px 0 0', fontSize: 12, color: '#64748b' }}>Searched: {searched.join(' · ')}</p>}
-            <p style={{ margin: '6px 0 0', fontSize: 12, color: '#64748b' }}>
+            {searched.length > 0 && <p style={{ margin: '6px 0 0', fontSize: 12, color: 'var(--tt-text-muted)' }}>Searched: {searched.join(' · ')}</p>}
+            <p style={{ margin: '6px 0 0', fontSize: 12, color: 'var(--tt-text-muted)' }}>
               News reports are unverified leads, not confirmation. Source: Bing News (India edition).
             </p>
             {r.found && r.next_step && <button onClick={() => run(r.next_step!)} style={{ ...btn, marginTop: 6 }}>Search wider</button>}

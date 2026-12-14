@@ -50,6 +50,31 @@ test('event words stand alone: a German Kostenexplosion is not an explosion', ()
   assert.ok(relevant({ ...de, title: 'Fires at Barmer refinery' }, 'Barmer Refinery', day('2026-11-17'), day('2026-11-17')));
 });
 
+// a small labelled set of real-style headlines: what the matcher must keep and what it must drop
+const H = (title) => ({ title, date: 'Tue, 17 Nov 2026 08:00:00 GMT' });
+const IN = [day('2026-11-17'), day('2026-11-17')];
+test('labelled headlines: kept', () => {
+  for (const [t, place, ind] of [
+    ['Massive fire at Sumiro Textile Factory in Sachin GIDC, Surat', 'Surat', true],
+    ['Boiler blast at Vatva GIDC chemical unit, 3 injured', 'Vatva', false],
+    ['Gas leak at Ankleshwar pharma plant, workers evacuated', 'Ankleshwar', true],
+    ['Ahmedabad: Fire breaks out in two scrap godowns near Pirana', 'Ahmedabad', true],
+    ['पानीपत रिफाइनरी में भीषण आग', 'पानीपत', false],
+    ['Fire at coal-fired power plant in Korba', 'Korba', false],
+  ]) assert.ok(relevant(H(t), place, ...IN, ind, true), t);
+});
+test('labelled headlines: dropped', () => {
+  for (const [t, place, ind] of [
+    ['Fire safety audit at Surat factories after recent blazes', 'Surat', true],
+    ['Mock drill at Hazira plant tests fire response', 'Hazira', false],
+    ['Surat traders sell fireworks ahead of Diwali', 'Surat', false],
+    ['Police opens fire at Surat protest', 'Surat', false],
+    ['Ahmedabad man sets car on fire', 'Ahmedabad', true],
+    ['Barmer beklagt Kostenexplosion in Bayern', 'Barmer Refinery', false],
+    ['Five rescued from building fire in Sunrise Home Colony', 'Rabari Colony', false],
+  ]) assert.ok(!relevant(H(t), place, ...IN, ind, true), t);
+});
+
 test('identifying words skip generic ones', () => {
   assert.deepEqual(keyTokens('Bina Refinery Limited'), ['bina']);
   assert.deepEqual(keyTokens('Unnamed factory generic'), []);

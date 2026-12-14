@@ -502,7 +502,7 @@ Code: see `LICENSE`. Data: © OpenStreetMap contributors (ODbL 1.0); NASA FIRMS 
 |---|---|
 | **Map** | Every heat source NASA's VIIRS satellites saw over India in the last ~2 weeks, coloured by class: red = persistent industrial heat, orange = possible industrial fire, purple = persistent heat with no mapped facility; crop and forest fires appear as a faint density grid when zoomed out and as dots from zoom 8. The cards on top count sources, open alerts, industrial classes, new heat and the 12,762 mapped facilities. |
 | **Thermal panel** (left) | Turn classes on and off, pick the time window (24 h / 3 days / all), set a minimum fire power, or show alerts only. The badge shows how old the newest detection is (`live` / `delayed`). |
-| **Search box** | Type a plant, mine or refinery name and pick it: the map flies there. Press `/` to jump to it, `?` for the quick guide. |
+| **Search box** | Type a plant, mine or refinery name, or find heat sources by class, state or site ("Punjab crop", "Odisha steel"): pick one and the map flies there and opens it. Works fully from the keyboard (arrows, Enter); press `/` to jump to it, `?` for the quick guide. |
 | **Alerts** (red button) | Abnormal heat at industrial sites: a likely industrial fire, or heat far above the site's own 365-day baseline (for example "+12.6 sd vs own baseline"). Open one for the reasons in words and its timeline. The public site lists the last 7 days of alerts, one per facility (the newest). |
 | **Click a dot** | Class and confidence, nearest facility, the trained model's second opinion, comparison with the site's own history, land cover, and **What's happening here?** - a news search for that place and those dates (below). |
 | **Click a facility** (tick *Facilities* under Layers) | Name, kind, capacity and which databases list it. |
@@ -534,7 +534,7 @@ There is no server. A GitHub Actions job (`.github/workflows/pages.yml`) does th
 3. saves the updated state back to `pages-state`;
 4. asks the real API for every view, searches the news for open alerts, saves the answers as JSON files and publishes them with the app on GitHub Pages.
 
-The job that installs packages runs with a read-only token; saving the state and deploying the site are separate jobs (see `docs/SECURITY.md`).
+Before deploying, the job opens the built site in headless Chrome and walks the map, one source panel and the dashboard (`.claude/skills/verify-thermotrace`, `features/steps/smoke.json`); a broken build fails there and never reaches the site. The job that installs packages runs with a read-only token; saving the state and deploying the site are separate jobs (see `docs/SECURITY.md`).
 
 An open page reloads the data every 5 minutes; reloading the page shows the newest run at once. NASA publishes detections about 3 hours after the satellite pass, so a fire appears on the site roughly 3-4 hours after it was seen from space. If FIRMS is unreachable, the site keeps the last data and the age badge says how old it is.
 

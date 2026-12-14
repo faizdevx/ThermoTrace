@@ -103,6 +103,15 @@ body {
   --tt-accent: #0369a1;
   --tt-danger: #dc2626;
   --tt-focus: #0284c7;
+  /* roles used by components (inline styles reference these; canvas-drawn map colours stay literal in MapView) */
+  --tt-text: #0f172a;
+  --tt-text-secondary: #475569;
+  --tt-text-muted: #64748b;
+  --tt-text-accent: #0369a1;
+  --tt-text-danger: #b91c1c;
+  --tt-surface-subtle: #f8fafc;
+  --tt-border: #e2e8f0;
+  --tt-border-strong: #cbd5e1;
 }
 
 /* keyboard focus is always visible */

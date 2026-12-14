@@ -29,8 +29,8 @@ const selectStyle: React.CSSProperties = {
   minWidth: 120,
   padding: '8px 12px',
   borderRadius: 10,
-  border: '1px solid #e2e8f0',
-  background: '#f8fafc',
+  border: '1px solid var(--tt-border)',
+  background: 'var(--tt-surface-subtle)',
   fontSize: 13,
   color: '#374151',
   cursor: 'pointer',
@@ -80,11 +80,11 @@ export function Header({
         <div style={{ flexShrink: 0 }}>
           <p style={{
             fontSize: 12, fontWeight: 700, textTransform: 'uppercase',
-            letterSpacing: '0.22em', color: '#0369a1', margin: '0 0 2px',
+            letterSpacing: '0.22em', color: 'var(--tt-text-accent)', margin: '0 0 2px',
           }}>
             India Industrial Intelligence
           </p>
-          <h1 style={{ fontSize: 17, fontWeight: 700, color: '#0f172a', margin: 0, lineHeight: 1.1 }}>
+          <h1 style={{ fontSize: 17, fontWeight: 700, color: 'var(--tt-text)', margin: 0, lineHeight: 1.1 }}>
             ThermoTrace
           </h1>
         </div>
@@ -93,7 +93,7 @@ export function Header({
         <div style={{ width: 1, height: 36, background: '#e2e8f0', flexShrink: 0 }} className="hidden-mobile" />
 
         {!pilotControls && (
-          <p className="hidden-mobile" style={{ margin: 0, fontSize: 12.5, color: '#475569', flex: '1 1 300px' }}>
+          <p className="hidden-mobile" style={{ margin: 0, fontSize: 12.5, color: 'var(--tt-text-secondary)', flex: '1 1 300px' }}>
             NASA FIRMS heat sources classified against a merged facility database and a 365-day baseline.
             Search and site filters belong to the OSM industrial-sites pilot - tick it under Layers to use them.
           </p>
@@ -106,7 +106,7 @@ export function Header({
           <div style={{ flex: 1, position: 'relative' }}>
             <span style={{
               position: 'absolute', left: 12, top: '50%', transform: 'translateY(-50%)',
-              fontSize: 14, color: '#64748b', pointerEvents: 'none', lineHeight: 1,
+              fontSize: 14, color: 'var(--tt-text-muted)', pointerEvents: 'none', lineHeight: 1,
             }}>🔍</span>
             <input
               id="site-search-input"
@@ -118,9 +118,9 @@ export function Header({
                 width: '100%', boxSizing: 'border-box',
                 padding: '8px 12px 8px 36px',
                 borderRadius: 10,
-                border: '1px solid #e2e8f0',
-                background: '#f8fafc',
-                fontSize: 13, color: '#0f172a',
+                border: '1px solid var(--tt-border)',
+                background: 'var(--tt-surface-subtle)',
+                fontSize: 13, color: 'var(--tt-text)',
                 transition: 'border-color 0.15s, background 0.15s',
                 fontFamily: "'IBM Plex Sans', sans-serif",
               }}
@@ -160,8 +160,8 @@ export function Header({
             onClick={onReset}
             style={{
               padding: '8px 14px', borderRadius: 10,
-              border: '1px solid #e2e8f0', background: '#fff',
-              color: '#64748b', fontSize: 13, fontWeight: 500,
+              border: '1px solid var(--tt-border)', background: '#fff',
+              color: 'var(--tt-text-muted)', fontSize: 13, fontWeight: 500,
               cursor: 'pointer', flexShrink: 0, transition: 'all 0.15s',
               fontFamily: "'IBM Plex Sans', sans-serif",
             }}
@@ -175,7 +175,7 @@ export function Header({
 
       {/* ── Filter row ────────────────────────────────────────────────────── */}
       {pilotControls && <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap', alignItems: 'center' }}>
-        <span style={{ fontSize: 12, fontWeight: 600, color: '#64748b', textTransform: 'uppercase', letterSpacing: '0.07em', flexShrink: 0 }}>
+        <span style={{ fontSize: 12, fontWeight: 600, color: 'var(--tt-text-muted)', textTransform: 'uppercase', letterSpacing: '0.07em', flexShrink: 0 }}>
           Filter:
         </span>
 

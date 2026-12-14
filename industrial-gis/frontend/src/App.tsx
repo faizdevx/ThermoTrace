@@ -442,7 +442,7 @@ export default function App() {
           background: 'rgba(255,255,255,0.95)', border: '1px solid rgba(186,230,255,0.6)',
           boxShadow: '0 2px 14px rgba(14,165,233,0.10)',
         }}>
-          <h1 style={{ margin: 0, fontSize: 17, fontWeight: 700, color: '#0f172a', letterSpacing: '-0.01em' }}>
+          <h1 style={{ margin: 0, fontSize: 17, fontWeight: 700, color: 'var(--tt-text)', letterSpacing: '-0.01em' }}>
             Thermo<span style={{ color: '#ea580c' }}>Trace</span>
           </h1>
           <nav role="tablist" aria-label="Views" style={{ display: 'flex', gap: 4 }}>
@@ -454,9 +454,11 @@ export default function App() {
               </button>
             ))}
           </nav>
-          <FacilitySearch features={facilities?.features} loaded={facilities !== null}
+          <FacilitySearch features={facilities?.features} sources={thermal.data?.features} loaded={facilities !== null}
             onPick={h => {
-              setView('map'); setShowFacilities(true); requestFit(boxAround(h.lat, h.lon));
+              setView('map'); requestFit(boxAround(h.lat, h.lon));
+              if (h.sourceId) { thermal.select(h.sourceId); return; }
+              setShowFacilities(true);
               // map dots are click-only (canvas): picking a facility with live heat opens that source, so keyboard users reach it too
               const src = thermal.data?.features.find(f => f.properties.site_ref === h.id && f.properties.site_within);
               if (src) thermal.select(src.properties.source_id);
@@ -485,11 +487,11 @@ export default function App() {
             onRefresh={refreshSyncStatus}
           />
           <button onClick={() => setShowHelp(true)} aria-label="Open quick guide" title="Quick guide (?)" data-testid="open-guide"
-            style={{ width: 28, height: 28, borderRadius: '50%', border: '1px solid #cbd5e1', background: '#fff', cursor: 'pointer', fontWeight: 700, color: '#334155' }}>?</button>
+            style={{ width: 28, height: 28, borderRadius: '50%', border: '1px solid var(--tt-border-strong)', background: '#fff', cursor: 'pointer', fontWeight: 700, color: '#334155' }}>?</button>
           {auth.enforced && auth.user && (
-            <span data-testid="whoami" style={{ fontSize: 12, color: '#475569', display: 'flex', gap: 8, alignItems: 'center' }}>
+            <span data-testid="whoami" style={{ fontSize: 12, color: 'var(--tt-text-secondary)', display: 'flex', gap: 8, alignItems: 'center' }}>
               <span className="hidden-mobile">{auth.user.display_name || auth.user.username} ({auth.user.role})</span>
-              <button onClick={() => auth.signOut()} style={{ padding: '4px 10px', borderRadius: 99, border: '1px solid #cbd5e1', background: '#fff', cursor: 'pointer', fontSize: 12 }}>Sign out</button>
+              <button onClick={() => auth.signOut()} style={{ padding: '4px 10px', borderRadius: 99, border: '1px solid var(--tt-border-strong)', background: '#fff', cursor: 'pointer', fontSize: 12 }}>Sign out</button>
             </span>
           )}
         </header>
@@ -533,16 +535,16 @@ export default function App() {
       {view === 'map' && (isRefreshing || error || showSites || datasetEmpty) && (
         <div style={{ flexShrink: 0, padding: '4px 18px 0', display: 'flex', alignItems: 'center', gap: 10, flexWrap: 'wrap' }}>
           {isRefreshing && (
-            <span style={{ display: 'inline-flex', alignItems: 'center', gap: 6, fontSize: 12, color: '#0369a1', fontWeight: 500 }}>
+            <span style={{ display: 'inline-flex', alignItems: 'center', gap: 6, fontSize: 12, color: 'var(--tt-text-accent)', fontWeight: 500 }}>
               <span style={{ width: 12, height: 12, borderRadius: '50%', border: '2px solid #bae6fd', borderTopColor: '#0ea5e9', animation: 'spin 0.7s linear infinite', display: 'inline-block' }} />
               Refreshing…
             </span>
           )}
           {!isRefreshing && !error && sites && showSites && (
-            <span id="visible-count" style={{ fontSize: 12, color: '#64748b' }} aria-live="polite">
-              <strong style={{ color: '#0f172a' }}>{visibleCount.toLocaleString()}</strong>
+            <span id="visible-count" style={{ fontSize: 12, color: 'var(--tt-text-muted)' }} aria-live="polite">
+              <strong style={{ color: 'var(--tt-text)' }}>{visibleCount.toLocaleString()}</strong>
               {truncated && <> of {viewTotal.toLocaleString()}</>} site{visibleCount !== 1 ? 's' : ''} in the map view
-              {activeQuery && <> matching <em style={{ color: '#0369a1' }}>"{activeQuery}"</em></>}
+              {activeQuery && <> matching <em style={{ color: 'var(--tt-text-accent)' }}>"{activeQuery}"</em></>}
               {truncated && <span style={{ color: '#b45309' }}> - showing the first {SITE_LIMIT.toLocaleString()}; zoom in or add filters to see the rest</span>}
             </span>
           )}
@@ -632,12 +634,12 @@ export default function App() {
           }}>
             {narrow ? (
               <button onClick={() => setLayersOpen(o => !o)} aria-expanded={layersOpen}
-                style={{ fontSize: 12, fontWeight: 700, textTransform: 'uppercase', letterSpacing: '0.1em', color: '#64748b', margin: layersOpen ? '0 0 4px' : 0,
+                style={{ fontSize: 12, fontWeight: 700, textTransform: 'uppercase', letterSpacing: '0.1em', color: 'var(--tt-text-muted)', margin: layersOpen ? '0 0 4px' : 0,
                   padding: 0, border: 'none', background: 'none', cursor: 'pointer', fontFamily: 'inherit' }}>
                 Layers {layersOpen ? '▾' : '▸'}
               </button>
             ) : (
-              <p style={{ fontSize: 12, fontWeight: 700, textTransform: 'uppercase', letterSpacing: '0.1em', color: '#64748b', margin: '0 0 4px' }}>Layers</p>
+              <p style={{ fontSize: 12, fontWeight: 700, textTransform: 'uppercase', letterSpacing: '0.1em', color: 'var(--tt-text-muted)', margin: '0 0 4px' }}>Layers</p>
             )}
             <div style={{ display: narrow && !layersOpen ? 'none' : undefined }}>
             <label style={{ display: 'flex', gap: 6, alignItems: 'center', cursor: 'pointer' }}
@@ -645,7 +647,7 @@ export default function App() {
               <input id="toggle-facilities" type="checkbox" checked={showFacilities} onChange={e => setShowFacilities(e.target.checked)} /> Facilities ({facilities?.meta.total ?? 0})
             </label>
             {showFacilities && facilities?.meta.sources.length ? (
-              <p style={{ fontSize: 12, color: '#64748b', margin: '2px 0 4px', maxWidth: 200, lineHeight: 1.35 }}>
+              <p style={{ fontSize: 12, color: 'var(--tt-text-muted)', margin: '2px 0 4px', maxWidth: 200, lineHeight: 1.35 }}>
                 {facilities.meta.sources.map(s => s.attribution).join('; ')}
               </p>
             ) : null}
@@ -653,7 +655,7 @@ export default function App() {
               title="OpenStreetMap industrial sites (North-East pilot extract, not national coverage)">
               <input id="toggle-sites" type="checkbox" checked={showSites} onChange={e => setShowSites(e.target.checked)} /> Industrial sites (OSM pilot)
             </label>
-            <p style={{ fontSize: 12, fontWeight: 700, textTransform: 'uppercase', letterSpacing: '0.1em', color: '#64748b', margin: '6px 0 4px' }}>Boundaries</p>
+            <p style={{ fontSize: 12, fontWeight: 700, textTransform: 'uppercase', letterSpacing: '0.1em', color: 'var(--tt-text-muted)', margin: '6px 0 4px' }}>Boundaries</p>
             <label style={{ display: 'flex', gap: 6, alignItems: 'center', cursor: 'pointer' }}>
               <input id="toggle-states" type="checkbox" checked={showStates} onChange={e => setShowStates(e.target.checked)} /> States
             </label>
@@ -670,7 +672,7 @@ export default function App() {
             backdropFilter: 'blur(10px)', borderRadius: 12, padding: '8px 12px', fontSize: 12,
             boxShadow: '0 2px 12px rgba(15,23,42,0.12)', maxWidth: 190,
           }}>
-            <p style={{ fontSize: 12, fontWeight: 700, textTransform: 'uppercase', letterSpacing: '0.1em', color: '#64748b', margin: '0 0 6px' }}>
+            <p style={{ fontSize: 12, fontWeight: 700, textTransform: 'uppercase', letterSpacing: '0.1em', color: 'var(--tt-text-muted)', margin: '0 0 6px' }}>
               Evidence (tag completeness)
             </p>
             {(['high', 'medium', 'low'] as const).map(level => (
@@ -679,7 +681,7 @@ export default function App() {
                 <span style={{ color: '#374151', fontWeight: 500, textTransform: 'capitalize' }}>{level}</span>
               </div>
             ))}
-            <p style={{ fontSize: 12, color: '#64748b', margin: '4px 0 0', lineHeight: 1.35 }}>
+            <p style={{ fontSize: 12, color: 'var(--tt-text-muted)', margin: '4px 0 0', lineHeight: 1.35 }}>
               Calculated from OSM tags. Not government verification.
             </p>
           </div>}
@@ -697,13 +699,13 @@ export default function App() {
             <div style={{
               position: 'absolute', top: '50%', left: '50%', transform: 'translate(-50%, -50%)', zIndex: 500,
               textAlign: 'center', background: 'rgba(255,255,255,0.95)', borderRadius: 16, padding: '24px 32px',
-              boxShadow: '0 4px 24px rgba(15,23,42,0.12)', border: '1px solid #e2e8f0', maxWidth: 320,
+              boxShadow: '0 4px 24px rgba(15,23,42,0.12)', border: '1px solid var(--tt-border)', maxWidth: 320,
             }}>
-              <span style={{ color: '#64748b' }}><Icon name={datasetEmpty ? 'inbox' : 'search'} size={36} /></span>
+              <span style={{ color: 'var(--tt-text-muted)' }}><Icon name={datasetEmpty ? 'inbox' : 'search'} size={36} /></span>
               <p style={{ fontSize: 14, fontWeight: 700, color: '#1e293b', margin: '8px 0 4px' }}>
                 {datasetEmpty ? 'No data imported yet' : 'No sites in this view'}
               </p>
-              <p style={{ fontSize: 12, color: '#64748b', margin: '0 0 12px' }}>
+              <p style={{ fontSize: 12, color: 'var(--tt-text-muted)', margin: '0 0 12px' }}>
                 {datasetEmpty
                   ? 'The database is empty. Run the one-time bootstrap import (see README), then this page fills in automatically.'
                   : 'Pan or zoom the map, adjust the filters, or reset them.'}

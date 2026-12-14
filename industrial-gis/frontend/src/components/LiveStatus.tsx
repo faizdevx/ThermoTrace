@@ -9,6 +9,7 @@ export interface UiUpdateInfo {
   atMs: number;
 }
 
+// literal hex, not tokens: the pill border appends an alpha suffix (`${color}33`)
 const STATE_STYLE: Record<SyncState | 'unreachable' | 'connecting', { label: string; color: string; bg: string }> = {
   live: { label: 'Live', color: '#15803d', bg: 'rgba(34,197,94,0.12)' },
   syncing: { label: 'Syncing', color: '#0369a1', bg: 'rgba(14,165,233,0.14)' },
@@ -46,8 +47,8 @@ const SOURCE_LABEL: Record<string, string> = {
 function Row({ k, v }: { k: string; v: string }) {
   return (
     <div style={{ display: 'flex', justifyContent: 'space-between', gap: 12, fontSize: 12, padding: '1px 0' }}>
-      <span style={{ color: '#64748b' }}>{k}</span>
-      <span style={{ color: '#0f172a', fontWeight: 600, textAlign: 'right' }}>{v}</span>
+      <span style={{ color: 'var(--tt-text-muted)' }}>{k}</span>
+      <span style={{ color: 'var(--tt-text)', fontWeight: 600, textAlign: 'right' }}>{v}</span>
     </div>
   );
 }
@@ -55,14 +56,14 @@ function Row({ k, v }: { k: string; v: string }) {
 function SourceBlock({ s, nowMs }: { s: SyncSource; nowMs: number }) {
   const st = STATE_STYLE[s.state];
   return (
-    <div style={{ borderTop: '1px solid #e2e8f0', paddingTop: 8, marginTop: 8 }}>
+    <div style={{ borderTop: '1px solid var(--tt-border)', paddingTop: 8, marginTop: 8 }}>
       <div style={{ display: 'flex', alignItems: 'center', gap: 8, marginBottom: 4 }}>
-        <strong style={{ fontSize: 12, color: '#0f172a' }}>{SOURCE_LABEL[s.source] ?? s.source}</strong>
+        <strong style={{ fontSize: 12, color: 'var(--tt-text)' }}>{SOURCE_LABEL[s.source] ?? s.source}</strong>
         <span style={{ fontSize: 12, fontWeight: 700, padding: '1px 8px', borderRadius: 99, color: st.color, background: st.bg }}>
           {st.label}
         </span>
       </div>
-      <div style={{ fontSize: 12, color: '#475569', marginBottom: 4 }}>{s.reason}</div>
+      <div style={{ fontSize: 12, color: 'var(--tt-text-secondary)', marginBottom: 4 }}>{s.reason}</div>
       {s.enabled && (
         <>
           <Row k="Source cadence" v={s.update_cadence ?? 'unknown'} />
@@ -74,7 +75,7 @@ function SourceBlock({ s, nowMs }: { s: SyncSource; nowMs: number }) {
         </>
       )}
       {s.last_error && s.state !== 'not_configured' && (
-        <div style={{ marginTop: 4, fontSize: 12, color: '#b91c1c', wordBreak: 'break-word' }}>
+        <div style={{ marginTop: 4, fontSize: 12, color: 'var(--tt-text-danger)', wordBreak: 'break-word' }}>
           Unresolved error: {s.last_error}
           {s.next_retry_at ? ` (retry ${ageFromIso(s.next_retry_at, nowMs).replace(' ago', '')} from now)` : ''}
         </div>
@@ -144,11 +145,11 @@ export function LiveStatus({ status, unreachable, connection, lastUiUpdate, onRe
           aria-label="Synchronization details"
           style={{
             position: 'absolute', right: 0, bottom: 'calc(100% + 8px)', zIndex: 1200, width: 340, maxWidth: '90vw',
-            background: '#fff', borderRadius: 14, border: '1px solid #e2e8f0',
+            background: '#fff', borderRadius: 14, border: '1px solid var(--tt-border)',
             boxShadow: '0 12px 40px rgba(15,23,42,0.2)', padding: 14, fontFamily: "'IBM Plex Sans', sans-serif",
           }}
         >
-          <div style={{ fontSize: 12, fontWeight: 700, letterSpacing: '0.1em', color: '#64748b', textTransform: 'uppercase', marginBottom: 6 }}>
+          <div style={{ fontSize: 12, fontWeight: 700, letterSpacing: '0.1em', color: 'var(--tt-text-muted)', textTransform: 'uppercase', marginBottom: 6 }}>
             Status (reported separately)
           </div>
           <Row k="API" v={unreachable ? 'unreachable' : 'alive'} />
@@ -162,7 +163,7 @@ export function LiveStatus({ status, unreachable, connection, lastUiUpdate, onRe
             />
           )}
           {status?.sources.map(s => <SourceBlock key={s.source} s={s} nowMs={nowMs} />)}
-          <div style={{ marginTop: 10, fontSize: 12, color: '#64748b', lineHeight: 1.4 }}>
+          <div style={{ marginTop: 10, fontSize: 12, color: 'var(--tt-text-muted)', lineHeight: 1.4 }}>
             "Live" means checked recently, caught up with the source, and within its freshness target.
             It does not mean real-time: OpenStreetMap regional diffs are published about once a day.
           </div>

@@ -22,6 +22,6 @@ python .claude/skills/verify-thermotrace/scripts/drive.py run --url http://127.0
 
 ## Gotchas
 
-- Needs WebGL: headless Edge/Chrome run with SwiftShader, which is slow; the step waits 6 s after load.
+- Needs WebGL: headless Edge/Chrome run with SwiftShader, which is slow; the points are drawn well after the legend appears, so the step waits 15 s before its screenshot.
 - Terrain on the zoomed-out globe can render black; it is off by default for that reason.
 - The built-in desktop browser pane may render the globe black where real Chrome does not.

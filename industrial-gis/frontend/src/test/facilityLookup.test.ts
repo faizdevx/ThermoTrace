@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
-import { boxAround, searchFacilities } from '@/components/facilityLookup';
-import type { FacilityFeature } from '@/types/industrial';
+import { boxAround, searchFacilities, searchSources } from '@/components/facilityLookup';
+import type { FacilityFeature, ThermalFeature } from '@/types/industrial';
 
 const f = (id: string, name: string | null, kind: string, lon = 77, lat = 20): FacilityFeature => ({
   type: 'Feature', geometry: { type: 'Point', coordinates: [lon, lat] },
@@ -33,5 +33,32 @@ describe('searchFacilities', () => {
 describe('boxAround', () => {
   it('returns west,south,east,north around the point', () => {
     expect(boxAround(20, 77, 0.5)).toEqual([76.5, 19.5, 77.5, 20.5]);
+  });
+});
+
+const src = (id: string, cls: string, label: string, state: string, frp: number, site: string | null = null): ThermalFeature => ({
+  type: 'Feature', geometry: { type: 'Point', coordinates: [75, 30] },
+  properties: { source_id: id, thermal_class: cls, thermal_label: label, state, frp_max: frp, site_name: site, site_within: !!site } as never,
+});
+const sources = [
+  src('a', 'agricultural_burning', 'Agricultural (crop residue) burning', 'Punjab', 12),
+  src('b', 'agricultural_burning', 'Agricultural (crop residue) burning', 'Punjab', 40),
+  src('c', 'industrial_persistent', 'Persistent industrial thermal source', 'Odisha', 90, 'Kalinga Steel'),
+  src('d', 'vegetation_fire', 'Forest / vegetation fire', 'Assam', 8),
+];
+
+describe('searchSources (keyboard path to map dots)', () => {
+  it('matches class, state and site words; strongest first', () => {
+    expect(searchSources(sources, 'punjab crop').map(h => h.sourceId)).toEqual(['b', 'a']);
+    expect(searchSources(sources, 'kalinga').map(h => h.sourceId)).toEqual(['c']);
+    expect(searchSources(sources, 'agricultural burning', 1).map(h => h.sourceId)).toEqual(['b']);
+  });
+  it('labels the hit with the site, state and power', () => {
+    const [h] = searchSources(sources, 'odisha');
+    expect(h).toMatchObject({ id: 'source:c', name: 'Persistent industrial thermal source at Kalinga Steel', kind: 'Odisha · 90 MW' });
+  });
+  it('needs two characters and tolerates no data', () => {
+    expect(searchSources(sources, 'p')).toEqual([]);
+    expect(searchSources(undefined, 'punjab')).toEqual([]);
   });
 });

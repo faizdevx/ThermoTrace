@@ -3,8 +3,8 @@ import { createUser, fetchAudit, fetchUsers, updateUser, verifyAudit } from '@/s
 import type { AuditEntry, AuthUser, Role } from '@/types/industrial';
 
 const card: React.CSSProperties = { background: 'rgba(255,255,255,0.92)', borderRadius: 14, padding: '14px 16px', boxShadow: '0 1px 4px rgba(15,23,42,0.08)' };
-const h: React.CSSProperties = { margin: '0 0 10px', fontSize: 12, fontWeight: 700, letterSpacing: '0.09em', textTransform: 'uppercase', color: '#64748b' };
-const input: React.CSSProperties = { padding: '6px 8px', borderRadius: 8, border: '1px solid #cbd5e1', fontSize: 13 };
+const h: React.CSSProperties = { margin: '0 0 10px', fontSize: 12, fontWeight: 700, letterSpacing: '0.09em', textTransform: 'uppercase', color: 'var(--tt-text-muted)' };
+const input: React.CSSProperties = { padding: '6px 8px', borderRadius: 8, border: '1px solid var(--tt-border-strong)', fontSize: 13 };
 const ROLES: Role[] = ['viewer', 'analyst', 'admin'];
 const ACTIONS = ['', 'login', 'alert.decision', 'export', 'user', 'access.denied', 'admin'];
 
@@ -31,14 +31,14 @@ function Users({ me }: { me: AuthUser | null }) {
   return (
     <div style={card} data-testid="admin-users">
       <p style={h}>Accounts</p>
-      {error && <p role="alert" style={{ color: '#b91c1c', fontSize: 13, margin: '0 0 8px' }}>{error}</p>}
+      {error && <p role="alert" style={{ color: 'var(--tt-text-danger)', fontSize: 13, margin: '0 0 8px' }}>{error}</p>}
       <div style={{ overflowX: 'auto' }}>
         <table style={{ width: '100%', borderCollapse: 'collapse', fontSize: 13 }}>
-          <thead><tr style={{ textAlign: 'left', color: '#64748b' }}><th>User</th><th>Role</th><th>Status</th><th>Last sign-in</th><th /></tr></thead>
+          <thead><tr style={{ textAlign: 'left', color: 'var(--tt-text-muted)' }}><th>User</th><th>Role</th><th>Status</th><th>Last sign-in</th><th /></tr></thead>
           <tbody>
             {users.map(u => (
               <tr key={u.username} style={{ borderTop: '1px solid #f1f5f9' }}>
-                <td style={{ padding: '6px 4px' }}><strong>{u.username}</strong>{u.display_name ? <span style={{ color: '#64748b' }}> {u.display_name}</span> : null}</td>
+                <td style={{ padding: '6px 4px' }}><strong>{u.username}</strong>{u.display_name ? <span style={{ color: 'var(--tt-text-muted)' }}> {u.display_name}</span> : null}</td>
                 <td>
                   <select aria-label={`Role of ${u.username}`} value={u.role} disabled={u.username === me?.username} style={input}
                     onChange={e => act(() => updateUser(u.user_id!, { role: e.target.value }))}>
@@ -46,7 +46,7 @@ function Users({ me }: { me: AuthUser | null }) {
                   </select>
                 </td>
                 <td style={{ color: u.active ? '#166534' : '#b91c1c' }}>{u.active ? 'active' : 'disabled'}</td>
-                <td style={{ color: '#64748b' }}>{u.last_login_at ? new Date(u.last_login_at).toLocaleString() : 'never'}</td>
+                <td style={{ color: 'var(--tt-text-muted)' }}>{u.last_login_at ? new Date(u.last_login_at).toLocaleString() : 'never'}</td>
                 <td style={{ textAlign: 'right' }}>
                   {u.username !== me?.username && (
                     <button onClick={() => act(() => updateUser(u.user_id!, { active: !u.active }))} style={{ ...input, cursor: 'pointer' }}>{u.active ? 'Disable' : 'Enable'}</button>
@@ -91,21 +91,21 @@ function Audit() {
       </div>
       <div style={{ overflowX: 'auto' }}>
         <table style={{ width: '100%', borderCollapse: 'collapse', fontSize: 12 }}>
-          <thead><tr style={{ textAlign: 'left', color: '#64748b' }}><th>When (UTC)</th><th>Who</th><th>Action</th><th>Target</th><th>Detail</th><th>From</th></tr></thead>
+          <thead><tr style={{ textAlign: 'left', color: 'var(--tt-text-muted)' }}><th>When (UTC)</th><th>Who</th><th>Action</th><th>Target</th><th>Detail</th><th>From</th></tr></thead>
           <tbody>
             {entries.map(e => (
               <tr key={e.audit_id} style={{ borderTop: '1px solid #f1f5f9' }}>
                 <td style={{ padding: '4px', whiteSpace: 'nowrap' }}>{e.at.replace('T', ' ').slice(0, 19)}</td>
-                <td>{e.actor}{e.role ? <span style={{ color: '#64748b' }}> ({e.role})</span> : null}</td>
+                <td>{e.actor}{e.role ? <span style={{ color: 'var(--tt-text-muted)' }}> ({e.role})</span> : null}</td>
                 <td><code>{e.action}</code></td>
                 <td>{e.target ?? ''}</td>
                 <td style={{ maxWidth: 360, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }} title={JSON.stringify(e.detail)}>{summariseDetail(e)}</td>
-                <td style={{ color: '#64748b' }}>{e.ip ?? ''}</td>
+                <td style={{ color: 'var(--tt-text-muted)' }}>{e.ip ?? ''}</td>
               </tr>
             ))}
           </tbody>
         </table>
-        {entries.length === 0 && <p style={{ color: '#64748b', fontSize: 13 }}>No entries match.</p>}
+        {entries.length === 0 && <p style={{ color: 'var(--tt-text-muted)', fontSize: 13 }}>No entries match.</p>}
       </div>
     </div>
   );
@@ -114,7 +114,7 @@ function Audit() {
 export function AdminPanel({ me, localAccounts }: { me: AuthUser | null; localAccounts: boolean }) {
   return (
     <div style={{ display: 'grid', gap: 12 }} data-testid="admin-panel">
-      {localAccounts ? <Users me={me} /> : <div style={card}><p style={h}>Accounts</p><p style={{ fontSize: 13, color: '#475569' }}>Accounts and groups are managed by the identity provider behind the proxy.</p></div>}
+      {localAccounts ? <Users me={me} /> : <div style={card}><p style={h}>Accounts</p><p style={{ fontSize: 13, color: 'var(--tt-text-secondary)' }}>Accounts and groups are managed by the identity provider behind the proxy.</p></div>}
       <Audit />
     </div>
   );

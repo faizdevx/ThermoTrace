@@ -13,14 +13,14 @@ const LABELS: Record<string, string> = {
 };
 
 const card: React.CSSProperties = { background: 'rgba(255,255,255,0.92)', borderRadius: 14, padding: '14px 16px', boxShadow: '0 1px 4px rgba(15,23,42,0.08)' };
-const h: React.CSSProperties = { margin: '0 0 8px', fontSize: 12, fontWeight: 700, letterSpacing: '0.09em', textTransform: 'uppercase', color: '#64748b' };
+const h: React.CSSProperties = { margin: '0 0 8px', fontSize: 12, fontWeight: 700, letterSpacing: '0.09em', textTransform: 'uppercase', color: 'var(--tt-text-muted)' };
 
 function Stat({ label, value, sub, tone }: { label: string; value: string; sub?: string; tone?: string }) {
   return (
     <div style={{ ...card, flex: '1 1 190px' }}>
       <p style={h}>{label}</p>
       <p style={{ margin: 0, fontSize: 30, fontWeight: 700, color: tone ?? '#0f172a', lineHeight: 1.1 }}>{value}</p>
-      {sub && <p style={{ margin: '4px 0 0', fontSize: 12, color: '#64748b' }}>{sub}</p>}
+      {sub && <p style={{ margin: '4px 0 0', fontSize: 12, color: 'var(--tt-text-muted)' }}>{sub}</p>}
     </div>
   );
 }
@@ -28,7 +28,7 @@ function Stat({ label, value, sub, tone }: { label: string; value: string; sub?:
 function ClassMix({ data }: { data: DashboardData }) {
   const s = stackedMix(data.class_mix);
   if (!s) {
-    return <p style={{ fontSize: 13, color: '#64748b' }}>Not enough history yet: the class mix is drawn from one point per published FIRMS batch ({data.class_mix.length} so far).</p>;
+    return <p style={{ fontSize: 13, color: 'var(--tt-text-muted)' }}>Not enough history yet: the class mix is drawn from one point per published FIRMS batch ({data.class_mix.length} so far).</p>;
   }
   const W = 560, H = 190, L = 6, B = 22;
   const t0 = s.times[0], t1 = s.times[s.times.length - 1];
@@ -46,7 +46,7 @@ function ClassMix({ data }: { data: DashboardData }) {
         <text x={L} y={H - 6} fontSize="10" fill="#64748b">{new Date(t0).toLocaleDateString()}</text>
         <text x={W - 6} y={H - 6} fontSize="10" fill="#64748b" textAnchor="end">{new Date(t1).toLocaleDateString()}</text>
       </svg>
-      <div style={{ display: 'flex', flexWrap: 'wrap', gap: '4px 12px', fontSize: 12, color: '#475569' }}>
+      <div style={{ display: 'flex', flexWrap: 'wrap', gap: '4px 12px', fontSize: 12, color: 'var(--tt-text-secondary)' }}>
         {s.classes.map(c => <span key={c}><span style={{ display: 'inline-block', width: 9, height: 9, borderRadius: 2, background: COLORS[c] ?? '#64748b', marginRight: 4 }} />{LABELS[c] ?? c}</span>)}
       </div>
     </div>
@@ -62,9 +62,9 @@ function TopStates({ data }: { data: DashboardData }) {
           <span style={{ width: 118, flexShrink: 0, color: '#334155', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{s.state}</span>
           <span style={{ flex: 1, background: '#f1f5f9', borderRadius: 4, height: 12, position: 'relative' }}>
             <span style={{ position: 'absolute', inset: 0, width: `${(s.sources / max) * 100}%`, background: '#cbd5e1', borderRadius: 4 }} />
-            <span style={{ position: 'absolute', inset: 0, width: `${(s.industrial / max) * 100}%`, background: '#dc2626', borderRadius: 4 }} />
+            <span style={{ position: 'absolute', inset: 0, width: `${(s.industrial / max) * 100}%`, background: 'var(--tt-danger)', borderRadius: 4 }} />
           </span>
-          <span style={{ width: 92, textAlign: 'right', color: '#64748b' }}>{s.sources.toLocaleString()} · <span style={{ color: '#b91c1c' }}>{s.industrial} ind.</span></span>
+          <span style={{ width: 92, textAlign: 'right', color: 'var(--tt-text-muted)' }}>{s.sources.toLocaleString()} · <span style={{ color: 'var(--tt-text-danger)' }}>{s.industrial} ind.</span></span>
         </div>
       ))}
     </div>
@@ -78,17 +78,17 @@ function ModelCard({ m }: { m: NonNullable<DashboardData['model']> }) {
   ];
   return (
     <div data-testid="model-card">
-      <p style={{ margin: '0 0 8px', fontSize: 12, color: '#64748b' }}>{m.model_version} · macro-F1 on held-out regions and months</p>
+      <p style={{ margin: '0 0 8px', fontSize: 12, color: 'var(--tt-text-muted)' }}>{m.model_version} · macro-F1 on held-out regions and months</p>
       {rows.map(([name, v, ci, color]) => (
         <div key={name} style={{ display: 'flex', alignItems: 'center', gap: 8, margin: '6px 0', fontSize: 12 }}>
           <span style={{ width: 150, color: '#334155' }}>{name}</span>
           <span style={{ flex: 1, background: '#f1f5f9', borderRadius: 4, height: 14, position: 'relative' }}>
             <span style={{ position: 'absolute', inset: 0, width: `${(v ?? 0) * 100}%`, background: color, borderRadius: 4 }} />
           </span>
-          <span style={{ width: 120, textAlign: 'right', fontWeight: 700 }}>{v?.toFixed(3) ?? 'n/a'}{ci ? <span style={{ fontWeight: 400, color: '#64748b' }}> ({ci[0].toFixed(2)}-{ci[1].toFixed(2)})</span> : null}</span>
+          <span style={{ width: 120, textAlign: 'right', fontWeight: 700 }}>{v?.toFixed(3) ?? 'n/a'}{ci ? <span style={{ fontWeight: 400, color: 'var(--tt-text-muted)' }}> ({ci[0].toFixed(2)}-{ci[1].toFixed(2)})</span> : null}</span>
         </div>
       ))}
-      <p style={{ margin: '8px 0 0', fontSize: 12, color: '#475569', lineHeight: 1.45 }}>{modelStory(m)}</p>
+      <p style={{ margin: '8px 0 0', fontSize: 12, color: 'var(--tt-text-secondary)', lineHeight: 1.45 }}>{modelStory(m)}</p>
     </div>
   );
 }
@@ -105,8 +105,8 @@ export function Dashboard({ onOpenInbox }: { onOpenInbox?: () => void }) {
     return () => { controller.abort(); clearInterval(id); };
   }, []);
 
-  if (error && !data) return <p role="alert" style={{ color: '#b91c1c' }}>Dashboard unavailable: {error}</p>;
-  if (!data) return <p style={{ color: '#64748b' }}>Loading the dashboard…</p>;
+  if (error && !data) return <p role="alert" style={{ color: 'var(--tt-text-danger)' }}>Dashboard unavailable: {error}</p>;
+  if (!data) return <p style={{ color: 'var(--tt-text-muted)' }}>Loading the dashboard…</p>;
   const ind = (data.by_class.industrial_persistent ?? 0) + (data.by_class.industrial_fire_candidate ?? 0);
   const crop = data.by_class.agricultural_burning ?? 0;
   return (
@@ -116,7 +116,7 @@ export function Dashboard({ onOpenInbox }: { onOpenInbox?: () => void }) {
           style={{ ...card, flex: '1 1 190px', cursor: onOpenInbox ? 'pointer' : undefined, border: 'none', textAlign: 'start', font: 'inherit', color: 'inherit' }}>
           <span style={{ ...h, display: 'block' }}>Alerts today</span>
           <span data-testid="alerts-today" style={{ display: 'block', margin: 0, fontSize: 30, fontWeight: 700, color: data.alerts.today ? '#dc2626' : '#0f172a', lineHeight: 1.1 }}>{data.alerts.today}</span>
-          <span style={{ display: 'block', margin: '4px 0 0', fontSize: 12, color: '#64748b' }}>{severityLine(data.alerts.today_by_severity)} · {data.alerts.open} open in the inbox</span>
+          <span style={{ display: 'block', margin: '4px 0 0', fontSize: 12, color: 'var(--tt-text-muted)' }}>{severityLine(data.alerts.today_by_severity)} · {data.alerts.open} open in the inbox</span>
         </button>
         <Stat label="Thermal sources" value={data.totals.sources.toLocaleString()} sub={`${data.totals.detections.toLocaleString()} VIIRS detections`} />
         <Stat label="Industrial heat" value={ind.toLocaleString()} sub={`${((ind / Math.max(data.totals.sources, 1)) * 100).toFixed(0)}% of sources; crop burning is ${crop.toLocaleString()}`} tone="#b91c1c" />
@@ -128,9 +128,9 @@ export function Dashboard({ onOpenInbox }: { onOpenInbox?: () => void }) {
       </div>
       <div style={card}>
         <p style={h}>Model</p>
-        {data.model ? <ModelCard m={data.model} /> : <p style={{ fontSize: 13, color: '#64748b' }}>No trained model registered.</p>}
+        {data.model ? <ModelCard m={data.model} /> : <p style={{ fontSize: 13, color: 'var(--tt-text-muted)' }}>No trained model registered.</p>}
       </div>
-      {data.alerts.note && <p style={{ fontSize: 12, color: '#64748b' }}>{data.alerts.note}</p>}
+      {data.alerts.note && <p style={{ fontSize: 12, color: 'var(--tt-text-muted)' }}>{data.alerts.note}</p>}
     </div>
   );
 }

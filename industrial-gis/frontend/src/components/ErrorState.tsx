@@ -34,7 +34,7 @@ export function ErrorState({ message, onRetry }: ErrorStateProps) {
         <p style={{ fontSize: 15, fontWeight: 700, color: '#1e293b', margin: '0 0 8px' }}>
           Unable to load data
         </p>
-        <p style={{ fontSize: 13, color: '#64748b', margin: 0, lineHeight: 1.6 }}>
+        <p style={{ fontSize: 13, color: 'var(--tt-text-muted)', margin: 0, lineHeight: 1.6 }}>
           {message}
         </p>
       </div>

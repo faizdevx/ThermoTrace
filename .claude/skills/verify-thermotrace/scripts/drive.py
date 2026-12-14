@@ -14,6 +14,7 @@ from __future__ import annotations
 import argparse
 import base64
 import json
+import os
 import shutil
 import socket
 import subprocess
@@ -93,7 +94,7 @@ def launch_browser(width: int, height: int):
     port, profile = free_port(), tempfile.mkdtemp(prefix="tt-verify-")
     proc = subprocess.Popen([exe, "--headless=new", f"--remote-debugging-port={port}", f"--user-data-dir={profile}",
                              f"--window-size={width},{height}", "--disable-extensions", "--disable-sync", "--no-first-run",
-                             "--enable-unsafe-swiftshader", "about:blank"], stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+                             "--enable-unsafe-swiftshader", *(["--no-sandbox"] if os.getenv("CI") else []), "about:blank"], stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
     for _ in range(60):
         try:
             tabs = json.load(urllib.request.urlopen(f"http://127.0.0.1:{port}/json", timeout=2))

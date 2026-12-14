@@ -1,0 +1,18 @@
+[
+ {
+  "name": "map-and-cards",
+  "shot": true,
+  "js": "\n  const cards = [...document.querySelectorAll('[data-testid^=card-]')].map(c => c.textContent.trim());\n  if (!document.querySelector('.leaflet-container')) throw new Error('no map');\n  if (!cards.length || cards[0] === '—') throw new Error('thermal cards empty');\n  return cards;"
+ },
+ {
+  "name": "open-a-source",
+  "shot": true,
+  "timeout_s": 90,
+  "js": "const sleep = ms => new Promise(r => setTimeout(r, ms));\n  // through the inbox when alerts are open, else through the search box (both are keyboard paths)\n  const ib = document.querySelector('[data-testid=open-inbox]');\n  ib.click(); await sleep(1500);\n  const row = document.querySelector('[aria-label=\"Alert inbox\"] button[aria-expanded]');\n  if (row) {\n    row.click(); await sleep(1000);\n    [...document.querySelectorAll('button')].find(b => b.textContent.trim() === 'Show on map').click();\n  } else {\n    document.querySelector('[aria-label=\"Close inbox\"]').click();\n    const box = document.getElementById('facility-search'); box.focus();\n    Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, 'value').set.call(box, 'persistent industrial thermal');\n    box.dispatchEvent(new Event('input', { bubbles: true })); await sleep(800);\n    box.dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter', bubbles: true }));\n  }\n  for (let i = 0; i < 60; i++) {\n    const p = document.querySelector('[aria-label=\"Thermal source details\"]');\n    const h = p?.querySelector('h2,h3')?.textContent;\n    if (h && p.querySelector('[data-testid=news-panel]')) return { via: row ? 'inbox' : 'search', heading: h };\n    await sleep(1000);\n  }\n  throw new Error('source panel did not open');"
+ },
+ {
+  "name": "dashboard",
+  "shot": true,
+  "js": "const sleep = ms => new Promise(r => setTimeout(r, ms));\n  document.querySelector('[data-testid=tab-dashboard]').click();\n  for (let i = 0; i < 30; i++) { if (document.querySelector('[data-testid=alerts-today]')) return document.querySelector('[data-testid=dashboard]').innerText.slice(0, 200); await sleep(500); }\n  throw new Error('dashboard did not render');"
+ }
+]

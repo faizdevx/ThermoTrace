@@ -42,7 +42,7 @@ function Chip({ text, bg, fg, border }: { text: string; bg: string; fg: string; 
 function DataRow({ label: title, children }: { label: string; children: ReactNode }) {
   return (
     <div style={{ padding: '9px 0', borderBottom: '1px solid #f1f5f9' }}>
-      <p style={{ fontSize: 12, fontWeight: 600, textTransform: 'uppercase', letterSpacing: '0.09em', color: '#64748b', margin: '0 0 3px' }}>
+      <p style={{ fontSize: 12, fontWeight: 600, textTransform: 'uppercase', letterSpacing: '0.09em', color: 'var(--tt-text-muted)', margin: '0 0 3px' }}>
         {title}
       </p>
       <div style={{ fontSize: 13, color: '#1e293b', fontWeight: 500, lineHeight: 1.5, wordBreak: 'break-word' }}>
@@ -55,7 +55,7 @@ function DataRow({ label: title, children }: { label: string; children: ReactNod
 function SectionLabel({ children }: { children: ReactNode }) {
   return (
     <p style={{
-      fontSize: 12, fontWeight: 700, textTransform: 'uppercase', letterSpacing: '0.1em', color: '#64748b',
+      fontSize: 12, fontWeight: 700, textTransform: 'uppercase', letterSpacing: '0.1em', color: 'var(--tt-text-muted)',
       margin: '16px 0 0', padding: '8px 0 6px', borderTop: '1px solid #f1f5f9',
     }}>
       {children}
@@ -103,7 +103,7 @@ export function IndustryDetails({ site, removed, onClose }: Props) {
               {p ? (p.name || `Unnamed ${p.industry_type || 'site'}`) : ''}
             </h2>
             {p && (
-              <p style={{ fontSize: 12, color: '#64748b', margin: '4px 0 0' }}>
+              <p style={{ fontSize: 12, color: 'var(--tt-text-muted)', margin: '4px 0 0' }}>
                 {[p.district, p.state].filter(Boolean).join(' · ') || 'Administrative area not assigned'}
               </p>
             )}
@@ -141,7 +141,7 @@ export function IndustryDetails({ site, removed, onClose }: Props) {
           </DataRow>
           <DataRow label="Evidence level (calculated)">
             {show(p.evidence_level)} (score {show(p.evidence_score, '0')}/4)
-            <div style={{ fontSize: 12, color: '#64748b', fontWeight: 400, marginTop: 2 }}>
+            <div style={{ fontSize: 12, color: 'var(--tt-text-muted)', fontWeight: 400, marginTop: 2 }}>
               Counts how many of: a name, an operator/owner, a specific industrial type, and an identifier/website
               are tagged. This is tag completeness, <strong>not</strong> official verification or proof the site is operating.
             </div>
@@ -164,7 +164,7 @@ export function IndustryDetails({ site, removed, onClose }: Props) {
           <DataRow label="Source">
             {p.primary_source === 'openstreetmap' ? 'OpenStreetMap (ODbL 1.0)' : show(p.primary_source)}
             {p.source_url && (
-              <> · <a href={p.source_url} target="_blank" rel="noopener noreferrer" style={{ color: '#0369a1' }}>{p.source_ref || 'view object'}</a></>
+              <> · <a href={p.source_url} target="_blank" rel="noopener noreferrer" style={{ color: 'var(--tt-text-accent)' }}>{p.source_ref || 'view object'}</a></>
             )}
           </DataRow>
           <DataRow label="Source object version / last edit">
@@ -188,7 +188,7 @@ export function IndustryDetails({ site, removed, onClose }: Props) {
               <div style={{ fontSize: 12, color: '#334155', lineHeight: 1.6 }}>
                 {tagEntries.map(([k, v]) => (
                   <div key={k} style={{ display: 'flex', gap: 8, borderBottom: '1px dashed #f1f5f9' }}>
-                    <code style={{ color: '#64748b', flex: '0 0 40%', wordBreak: 'break-all' }}>{k}</code>
+                    <code style={{ color: 'var(--tt-text-muted)', flex: '0 0 40%', wordBreak: 'break-all' }}>{k}</code>
                     <span style={{ wordBreak: 'break-word' }}>{v}</span>
                   </div>
                 ))}

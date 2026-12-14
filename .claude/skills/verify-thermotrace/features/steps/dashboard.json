@@ -1,0 +1,7 @@
+[
+ {
+  "name": "open-dashboard",
+  "shot": true,
+  "js": "const sleep = ms => new Promise(r => setTimeout(r, ms));\n  document.querySelector('[data-testid=tab-dashboard]').click();\n  for (let i = 0; i < 30; i++) { const d = document.querySelector('[data-testid=dashboard]'); if (d) return { alertsToday: document.querySelector('[data-testid=alerts-today]')?.textContent, text: d.innerText.slice(0, 400) }; await sleep(500); }\n  throw new Error('dashboard did not render');"
+ }
+]

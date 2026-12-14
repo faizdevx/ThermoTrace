@@ -1,0 +1,18 @@
+[
+ {
+  "name": "open-inbox",
+  "shot": true,
+  "js": "const sleep = ms => new Promise(r => setTimeout(r, ms));\n  const b = document.querySelector('[data-testid=open-inbox]');\n  if (!b) throw new Error('no Alerts button in the top bar');\n  b.click(); await sleep(1500);\n  const inbox = document.querySelector('[aria-label=\"Alert inbox\"]');\n  if (!inbox) throw new Error('inbox did not open');\n  const rows = [...inbox.querySelectorAll('button[aria-expanded]')];\n  if (!rows.length) throw new Error('inbox has no open alerts');\n  return { button: b.textContent.trim(), rows: rows.length, first: rows[0].textContent.slice(0, 120) };"
+ },
+ {
+  "name": "open-alert",
+  "shot": true,
+  "js": "const sleep = ms => new Promise(r => setTimeout(r, ms));\n  const inbox = document.querySelector('[aria-label=\"Alert inbox\"]');\n  const row = inbox.querySelector('button[aria-expanded]');\n  row.click(); await sleep(1200);\n  const d = document.querySelector('[data-testid=alert-detail]');\n  if (!d) throw new Error('alert detail did not open');\n  return d.innerText.slice(0, 300);"
+ },
+ {
+  "name": "show-on-map",
+  "shot": true,
+  "timeout_s": 90,
+  "js": "const sleep = ms => new Promise(r => setTimeout(r, ms));const btn = (t, root = document) => [...root.querySelectorAll('button')].find(b => b.textContent.trim() === t);\n  btn('Show on map').click();\n  for (let i = 0; i < 60; i++) {\n    const p = document.querySelector('[aria-label=\"Thermal source details\"]');\n    if (p && p.querySelector('[data-testid=news-panel]')) return { heading: p.querySelector('h2,h3')?.textContent, hasModelOpinion: /second opinion/i.test(p.innerText) };\n    await sleep(1000);\n  }\n  throw new Error('source panel with full record did not appear');"
+ }
+]

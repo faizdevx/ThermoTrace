@@ -1,0 +1,12 @@
+[
+ {
+  "name": "open-a-source",
+  "js": "const sleep = ms => new Promise(r => setTimeout(r, ms));const btn = (t, root = document) => [...root.querySelectorAll('button')].find(b => b.textContent.trim() === t);\n  document.querySelector('[data-testid=open-inbox]').click(); await sleep(1500);\n  const row = document.querySelector('[aria-label=\"Alert inbox\"] button[aria-expanded]');\n  row.click(); await sleep(1000); btn('Show on map').click();\n  for (let i = 0; i < 60; i++) { if (document.querySelector('[data-testid=news-panel] button')) return 'panel open'; await sleep(1000); }\n  throw new Error('news panel missing');"
+ },
+ {
+  "name": "search-news",
+  "shot": true,
+  "timeout_s": 90,
+  "js": "const sleep = ms => new Promise(r => setTimeout(r, ms));\n  const np = document.querySelector('[data-testid=news-panel]');\n  np.querySelector('button').click();\n  for (let i = 0; i < 60; i++) {\n    const t = np.innerText;\n    if (/Searched:|No news found/.test(t)) { np.scrollIntoView(); return t.slice(0, 600); }\n    if (/failed|HTTP \\d/.test(t)) throw new Error(t.slice(0, 200));\n    await sleep(1000);\n  }\n  throw new Error('news search did not answer in 60 s');"
+ }
+]

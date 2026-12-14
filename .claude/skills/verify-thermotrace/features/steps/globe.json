@@ -1,0 +1,8 @@
+[
+ {
+  "name": "open-globe",
+  "shot": true,
+  "timeout_s": 60,
+  "js": "const sleep = ms => new Promise(r => setTimeout(r, ms));\n  document.querySelector('[data-testid=tab-globe]').click();\n  for (let i = 0; i < 40; i++) {\n    const c = document.querySelector('canvas.maplibregl-canvas'), l = document.querySelector('[data-testid=globe-legend]');\n    if (c && l && /sources/.test(l.innerText)) { await sleep(6000); return { canvas: [c.width, c.height], legend: l.innerText.slice(0, 80) }; }\n    await sleep(500);\n  }\n  throw new Error('globe did not load');"
+ }
+]

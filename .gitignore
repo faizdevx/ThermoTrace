@@ -231,3 +231,6 @@ logs/
 backups/
 demo-bundle/
 submission/*.zip
+
+# local verification runs (.claude/skills/verify-thermotrace): built site and evidence
+.verify/

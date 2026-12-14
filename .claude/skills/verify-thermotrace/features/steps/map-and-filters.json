@@ -1,0 +1,12 @@
+[
+ {
+  "name": "map-loaded",
+  "shot": true,
+  "js": "\n  const cards = [...document.querySelectorAll('[data-testid^=card-]')].map(c => c.textContent.trim());\n  const pane = document.querySelector('.leaflet-container');\n  if (!pane) throw new Error('no map');\n  return { cards };"
+ },
+ {
+  "name": "last-24h-and-min-power",
+  "shot": true,
+  "js": "const sleep = ms => new Promise(r => setTimeout(r, ms));\n  const before = document.querySelector('[data-testid=card-sources]').textContent;\n  const w = document.getElementById('thermal-window'); w.value = '0'; w.dispatchEvent(new Event('change', { bubbles: true }));\n  const set = Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, 'value').set;\n  const r = document.getElementById('thermal-minfrp'); set.call(r, '20'); r.dispatchEvent(new Event('input', { bubbles: true })); r.dispatchEvent(new Event('change', { bubbles: true }));\n  await sleep(2500);\n  return { sourcesCardBefore: before, panel: document.getElementById('thermal-controls').innerText.slice(0, 200) };"
+ }
+]

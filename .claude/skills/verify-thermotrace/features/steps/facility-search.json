@@ -1,0 +1,8 @@
+[
+ {
+  "name": "type-and-pick",
+  "shot": true,
+  "timeout_s": 90,
+  "js": "const sleep = ms => new Promise(r => setTimeout(r, ms));\n  const box = document.getElementById('facility-search');\n  if (!box) throw new Error('no facility search');\n  box.focus();\n  const set = Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, 'value').set;\n  set.call(box, 'refinery'); box.dispatchEvent(new Event('input', { bubbles: true }));\n  await sleep(800);\n  const opts = [...document.querySelectorAll('#facility-hits [role=option]')];\n  if (!opts.length) throw new Error('no suggestions for \"refinery\"');\n  box.dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter', bubbles: true }));\n  await sleep(4000);\n  const panel = document.querySelector('[aria-label=\"Thermal source details\"]');\n  return { suggestions: opts.length, picked: box.value, focusVisible: getComputedStyle(box).outlineStyle, openedSource: panel?.querySelector('h2,h3')?.textContent || null };"
+ }
+]

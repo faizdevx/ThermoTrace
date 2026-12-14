@@ -37,7 +37,7 @@ def load_model() -> ThermalModel | None:
         if trained_with and trained_with != sklearn.__version__:
             logger.warning("model was trained with scikit-learn %s, running %s: predictions may differ", trained_with, sklearn.__version__)
         return model
-    except Exception as exc:  # noqa: BLE001 - never break a cycle over the second opinion
+    except Exception as exc:
         logger.warning("could not load the model (%s): rules only", exc)
         return None
 
@@ -50,7 +50,7 @@ def facilities_frame(sites_geojson: str | Path | None = None, dsn: str | None = 
             data = json.loads(p.read_text(encoding="utf-8"))
             if data["features"] and "source_count" in data["features"][0]["properties"]:
                 return F.load_facilities(p)
-        except Exception as exc:  # noqa: BLE001
+        except Exception as exc:
             logger.warning("facility file unreadable (%s)", exc)
     if dsn:
         try:
@@ -61,7 +61,7 @@ def facilities_frame(sites_geojson: str | Path | None = None, dsn: str | None = 
             return pd.DataFrame([{"facility_id": a, "name": b, "kind": c, "lat": d, "lon": e, "radius_m": f, "source_count": g,
                                   "authoritative": any(s in ("wri_gppd", "gem", "ggfr", "vnf") for s in str(h).split(","))}
                                  for a, b, c, d, e, f, g, h in rows])
-        except Exception as exc:  # noqa: BLE001
+        except Exception as exc:
             logger.warning("facility table unreadable (%s)", exc)
     return None
 
@@ -102,6 +102,6 @@ def score_sources(src: pd.DataFrame, det: pd.DataFrame, model: ThermalModel | No
         for c in MODEL_COLUMNS:
             out[c] = out["cluster"].map(keep[c]).astype(object)
         out["model_version"] = out["model_version"].where(out["model_class"].notna(), None)
-    except Exception as exc:  # noqa: BLE001
+    except Exception as exc:
         logger.warning("model scoring skipped: %s", exc)
     return out

@@ -6,8 +6,8 @@ from __future__ import annotations
 
 import json
 import os
-from datetime import datetime, timedelta
 import sys
+from datetime import datetime, timedelta
 from pathlib import Path
 
 import requests
@@ -23,7 +23,7 @@ FILES = {
 # properties the map, filters, cards, alert badge and 3D globe read (industrial-gis/frontend/src: MapView, thermalDensity,
 # ThermalCards, globeData, staticApi.filterSources); everything else is fetched from sources_detail.json when a source is opened
 LIST_FIELDS = ["source_id", "thermal_class", "thermal_label", "class_confidence", "frp_max", "frp_mean", "frp_total", "alert_level",
-               "alert_text", "first_seen", "last_seen", "n_days", "n_detections", "site_name", "site_kind", "site_within", "state",
+               "alert_text", "first_seen", "last_seen", "n_days", "n_detections", "site_ref", "site_name", "site_kind", "site_within", "state",
                "baseline_scope", "baseline_known"]
 
 

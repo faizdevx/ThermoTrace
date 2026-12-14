@@ -377,6 +377,7 @@ def main(argv: list[str] | None = None) -> int:
     args = ap.parse_args(argv)
     if args.command == "download":
         from dotenv import load_dotenv
+
         from .archive import availability, download_range, key_from_env
         load_dotenv(".env")
         key = key_from_env()

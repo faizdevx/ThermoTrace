@@ -7,7 +7,7 @@ from __future__ import annotations
 
 import hashlib
 import json
-from datetime import datetime, timezone
+from datetime import UTC, datetime
 from typing import Any
 
 LOCK_KEY = 7316_0001
@@ -15,7 +15,7 @@ GENESIS = "genesis"
 
 
 def canonical(at: datetime, actor: str, role: str | None, action: str, target: str | None, detail: Any, ip: str | None) -> str:
-    return json.dumps({"at": at.astimezone(timezone.utc).isoformat(timespec="microseconds"), "actor": actor, "role": role, "action": action,
+    return json.dumps({"at": at.astimezone(UTC).isoformat(timespec="microseconds"), "actor": actor, "role": role, "action": action,
                        "target": target, "detail": detail, "ip": ip}, sort_keys=True, separators=(",", ":"), default=str, ensure_ascii=True)
 
 
@@ -28,7 +28,7 @@ def record_cur(cur, actor: str, role: str | None, action: str, target: str | Non
     cur.execute("SELECT row_hash FROM audit_log ORDER BY audit_id DESC LIMIT 1")
     r = cur.fetchone()
     prev = r[0] if r else GENESIS
-    at = datetime.now(timezone.utc)
+    at = datetime.now(UTC)
     detail = json.loads(json.dumps(detail, default=str)) if detail is not None else None     # exactly what JSONB will hold
     row_hash = chain_hash(prev, canonical(at, actor, role, action, target, detail, ip))
     cur.execute("INSERT INTO audit_log (at, actor, role, action, target, detail, ip, prev_hash, row_hash) "

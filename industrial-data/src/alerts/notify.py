@@ -17,7 +17,7 @@ import os
 import smtplib
 import urllib.error
 import urllib.request
-from datetime import datetime, timezone
+from datetime import UTC, datetime
 from email.message import EmailMessage
 
 TIMEOUT = float(os.getenv("ALERT_HTTP_TIMEOUT_SECONDS", "10"))
@@ -55,7 +55,7 @@ def message_text(alert: dict) -> str:
 
 def _post(url: str, body: bytes, headers: dict) -> None:
     req = urllib.request.Request(url, data=body, headers={"Content-Type": "application/json", **headers}, method="POST")
-    with urllib.request.urlopen(req, timeout=TIMEOUT) as resp:       # noqa: S310 - operator-configured URL
+    with urllib.request.urlopen(req, timeout=TIMEOUT) as resp:
         if resp.status >= 300:
             raise RuntimeError(f"HTTP {resp.status}")
         data = resp.read()
@@ -107,10 +107,10 @@ def send(alert: dict, channels: list[str] | None = None) -> dict[str, dict]:
     """Deliver to ``channels`` (default: all configured). Returns {channel: {ok, at, error}}; never raises."""
     out: dict[str, dict] = {}
     for name in channels if channels is not None else configured():
-        at = datetime.now(timezone.utc).isoformat()
+        at = datetime.now(UTC).isoformat()
         try:
             SENDERS[name](alert)
             out[name] = {"ok": True, "at": at, "error": None}
-        except Exception as exc:  # noqa: BLE001 - delivery problems are recorded, not raised
+        except Exception as exc:
             out[name] = {"ok": False, "at": at, "error": str(exc)[:300]}
     return out

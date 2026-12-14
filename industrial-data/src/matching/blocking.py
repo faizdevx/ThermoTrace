@@ -79,7 +79,6 @@ from typing import Any
 import geopandas as gpd
 from pyproj import CRS
 from shapely.strtree import STRtree
-
 from src.matching.resolution import IndustrialRecord
 
 logger = logging.getLogger(__name__)

@@ -5,7 +5,6 @@ from typing import Any
 
 import geopandas as gpd
 import pandas as pd
-from pyproj import CRS
 from shapely.geometry import Point
 
 try:
@@ -14,7 +13,11 @@ except ImportError:  # pragma: no cover
     make_valid = None
 
 from src.government.config import GovernmentSchemaConfig
-from src.government.schema import DetectedCoordinateColumns, detect_coordinate_columns, standardize_column_names
+from src.government.schema import (
+    DetectedCoordinateColumns,
+    detect_coordinate_columns,
+    standardize_column_names,
+)
 from src.temporal import current_extraction_date
 
 

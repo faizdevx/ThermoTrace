@@ -82,7 +82,7 @@ export function dedupe(items) {
     const k = i.title.toLowerCase().replace(/[^\p{L}\p{N}]+/gu, '').slice(0, 60);
     if (seen.has(k)) return false;
     seen.add(k);
-    return /^https:\/\//.test(i.link);
+    return i.link.startsWith('https://');
   });
 }
 

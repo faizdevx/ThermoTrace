@@ -33,12 +33,9 @@ from dataclasses import dataclass, field
 from typing import Any
 
 import geopandas as gpd
-import numpy as np
 import pandas as pd
 from pyproj import CRS
 from shapely.strtree import STRtree
-
-from src.deduplication.source_dedup import DeduplicationSummary
 
 logger = logging.getLogger(__name__)
 

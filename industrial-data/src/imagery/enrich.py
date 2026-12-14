@@ -10,7 +10,6 @@ import logging
 import time
 from pathlib import Path
 
-import numpy as np
 import pandas as pd
 
 from . import core
@@ -75,7 +74,7 @@ def enrich_sources(src: pd.DataFrame, cache_dir: str | Path, per_cycle: int = 4,
             cache.put(str(r.source_id), str(r.last_seen), res)
             results[i] = res
             stats["computed"] += 1
-        except Exception as exc:  # noqa: BLE001 - imagery is evidence, never a reason to lose a cycle
+        except Exception as exc:
             stats["failed"] += 1
             logger.warning("imagery for %s skipped: %s", r.source_id, exc)
         done += 1

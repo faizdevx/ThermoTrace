@@ -11,7 +11,6 @@ import math
 
 import numpy as np
 import pandas as pd
-
 from src.thermal.sites import KINDS
 
 KIND_NAMES = sorted(KINDS)

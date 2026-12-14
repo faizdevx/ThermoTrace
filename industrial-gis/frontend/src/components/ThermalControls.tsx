@@ -33,7 +33,7 @@ export function ThermalControls({ t }: { t: ThermalState }) {
       >
         <span style={{ color: '#ea580c', display: 'inline-flex' }}><Icon name="flame" size={18} /></span>
         <span style={{ flex: 1 }}>Thermal sources (NASA FIRMS)</span>
-        {alerts > 0 && <span style={{ background: '#dc2626', color: '#fff', borderRadius: 99, padding: '1px 8px', fontSize: 12 }}>{alerts} alert{alerts > 1 ? 's' : ''}</span>}
+        {alerts > 0 && <span style={{ background: '#dc2626', color: '#fff', borderRadius: 99, padding: '1px 8px', fontSize: 12 }}>{alerts} alerting source{alerts > 1 ? 's' : ''}</span>}
         <span>{open ? '▾' : '▸'}</span>
       </button>
       {open && (
@@ -42,7 +42,12 @@ export function ThermalControls({ t }: { t: ThermalState }) {
             <input id="thermal-toggle" type="checkbox" checked={t.enabled} onChange={e => t.setEnabled(e.target.checked)} />
             Show thermal layer
           </label>
-          {t.error && <p role="alert" style={{ color: '#b91c1c', margin: '4px 0' }}>Thermal data unavailable: {t.error}</p>}
+          {t.error && (
+            <p role="alert" style={{ color: '#b91c1c', margin: '4px 0' }}>
+              Unable to load thermal data ({t.error}). Check your connection, then{' '}
+              <button onClick={t.refresh} style={{ color: '#0369a1', background: 'none', border: 'none', padding: 0, cursor: 'pointer', textDecoration: 'underline', font: 'inherit' }}>try again</button>.
+            </p>
+          )}
           {t.enabled && !t.error && (
             <>
               <p style={{ margin: '0 0 6px', color: '#64748b' }}>

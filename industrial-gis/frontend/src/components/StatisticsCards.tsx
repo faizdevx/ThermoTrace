@@ -67,7 +67,7 @@ export function StatisticsCards({ statistics, onShowAnalytics }: StatisticsCards
           <p
             style={{
               fontSize: 22,
-              fontWeight: 800,
+              fontWeight: 700,
               color: def.color,
               margin: 0,
               lineHeight: 1,

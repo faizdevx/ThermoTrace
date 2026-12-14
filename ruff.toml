@@ -1,0 +1,7 @@
+# Lint baseline for the Python code (CI: python -m ruff check industrial-data/src industrial-gis/backend/app deploy).
+# Pyflakes (real errors: undefined names, unused imports) and import order; style rules can be added one at a time.
+target-version = "py312"
+line-length = 140
+
+[lint]
+select = ["F", "I"]

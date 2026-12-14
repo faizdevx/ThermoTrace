@@ -6,7 +6,7 @@ import logging
 import random
 import threading
 from dataclasses import dataclass
-from datetime import datetime, timedelta, timezone
+from datetime import UTC, datetime, timedelta
 from typing import Callable, Optional
 
 from . import osm_adapter
@@ -30,7 +30,7 @@ class JobOutcome:
 
 
 def utcnow() -> datetime:
-    return datetime.now(timezone.utc)
+    return datetime.now(UTC)
 
 
 def backoff_seconds(cfg: SyncConfig, failures: int, rng: random.Random | None = None) -> float:
@@ -106,7 +106,7 @@ def _heartbeat(dsn: str, stop: threading.Event) -> None:
         while not stop.wait(20):
             with conn.cursor() as cur:
                 cur.execute("UPDATE sync_state SET heartbeat_at = NOW() WHERE source = %s", (OSM_SOURCE,))
-    except Exception:  # noqa: BLE001 - heartbeat is best effort
+    except Exception:
         logger.warning("heartbeat thread stopped", exc_info=True)
     finally:
         conn.close()
@@ -307,7 +307,7 @@ def _run_locked(cfg, trigger, stop, force_apply, force_admin_rebuild, remote_fet
             logger.info("sync ok: +%d ~%d -%d (revision %s)", result.created, result.updated,
                         result.deleted, result.revision)
             return JobOutcome("success" if result.changed else "no_changes", run_id, result, None, latency)
-        except Exception as exc:  # noqa: BLE001
+        except Exception as exc:
             conn.rollback()   # master tables AND checkpoint roll back together
             logger.exception("sync apply failed; checkpoint not advanced")
             _record_failure(cfg, run_id, f"master sync failed: {exc}")
@@ -318,5 +318,5 @@ def _run_locked(cfg, trigger, stop, force_apply, force_admin_rebuild, remote_fet
             hb_thread.join(timeout=2)
         try:
             conn.close()
-        except Exception:  # noqa: BLE001
+        except Exception:
             pass

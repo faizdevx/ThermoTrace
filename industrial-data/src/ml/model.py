@@ -11,7 +11,7 @@ from __future__ import annotations
 import hashlib
 import json
 from dataclasses import dataclass, field
-from datetime import datetime, timezone
+from datetime import UTC, datetime
 from pathlib import Path
 
 import joblib
@@ -140,7 +140,7 @@ class ThermalModel:
 
 def _version(train: pd.DataFrame, features: list[str]) -> str:
     h = hashlib.sha1(("|".join(features) + str(len(train)) + str(train.get("label_id", pd.Series(dtype=str)).astype(str).str.cat())[:5000]).encode())
-    return f"thermal-gbm-{h.hexdigest()[:8]}-{datetime.now(timezone.utc):%Y%m%d}"
+    return f"thermal-gbm-{h.hexdigest()[:8]}-{datetime.now(UTC):%Y%m%d}"
 
 
 def train(train_df: pd.DataFrame, features: list[str] | None = None, label_col: str = "label", region_col: str = "state",
@@ -170,7 +170,7 @@ def train(train_df: pd.DataFrame, features: list[str] | None = None, label_col: 
         cals.append(iso)
     bg = fit.sample(n=min(200, len(fit)), random_state=seed).reindex(columns=feats)
     import sklearn
-    meta = {"trained_at": datetime.now(timezone.utc).isoformat(timespec="seconds"), "sklearn_version": sklearn.__version__, "n_fit": int(len(fit)), "n_calibration": int(len(val)),
+    meta = {"trained_at": datetime.now(UTC).isoformat(timespec="seconds"), "sklearn_version": sklearn.__version__, "n_fit": int(len(fit)), "n_calibration": int(len(val)),
             "calibration_regions": list(val_regions), "classes": CLASSES, "seed": seed,
             "class_counts_fit": fit[label_col].value_counts().to_dict()}
     return ThermalModel(_version(df, feats), feats, CLASSES, hgb, cals, bg.reset_index(drop=True), meta)

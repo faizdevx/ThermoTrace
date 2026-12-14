@@ -27,14 +27,12 @@ import os
 import threading
 import urllib.request
 from collections import OrderedDict
-from dataclasses import dataclass
-from datetime import datetime, timedelta, timezone
+from datetime import UTC, datetime, timedelta
 from pathlib import Path
 from typing import Any
 
-from src import netguard
-
 import numpy as np
+from src import netguard
 
 logger = logging.getLogger(__name__)
 
@@ -83,7 +81,7 @@ def stac_search(collection: str, lon: float, lat: float, start: datetime, end: d
 
 def _parse_time(value: str) -> datetime:
     t = datetime.fromisoformat(value.replace("Z", "+00:00"))
-    return t if t.tzinfo else t.replace(tzinfo=timezone.utc)
+    return t if t.tzinfo else t.replace(tzinfo=UTC)
 
 
 def _usable(f: dict, bands: tuple[str, ...], max_cloud: float) -> tuple[float, datetime] | None:
@@ -186,7 +184,7 @@ def chip_cloud_fraction(feature: dict, lon: float, lat: float) -> float | None:
         return None
     try:
         scl = read_window(assets["scl"]["href"], lon, lat, out_px=60, nearest=True)
-    except Exception:  # noqa: BLE001
+    except Exception:
         return None
     valid = scl > 0
     if valid.mean() < MIN_VALID:
@@ -291,7 +289,7 @@ _pc_token: dict[str, Any] = {}
 
 def _planetary_token(timeout: int = 30) -> str:
     """Anonymous SAS token for the Landsat container, cached until shortly before it expires."""
-    now = datetime.now(timezone.utc)
+    now = datetime.now(UTC)
     if _pc_token and _pc_token["expiry"] - now > timedelta(minutes=5):
         return _pc_token["token"]
     req = urllib.request.Request(PC_TOKEN_URL, headers={"User-Agent": UA})
@@ -307,7 +305,7 @@ def landsat_thermal(lon: float, lat: float, centre: datetime, timeout: int = 40)
     try:
         feats = stac_search(LANDSAT, lon, lat, centre - timedelta(days=LANDSAT_WINDOW_DAYS), centre + timedelta(days=LANDSAT_WINDOW_DAYS),
                             timeout=timeout, url=PC_STAC_URL)
-    except Exception as exc:  # noqa: BLE001
+    except Exception as exc:
         out["reason"] = f"Landsat catalogue unavailable ({type(exc).__name__})"
         return out
     cands = pick_after(feats, centre, LANDSAT_WINDOW_DAYS, MAX_CLOUD, bands=("lwir11",))
@@ -319,7 +317,7 @@ def landsat_thermal(lon: float, lat: float, centre: datetime, timeout: int = 40)
         asset = f["assets"]["lwir11"]
         try:
             dn = read_window(asset["href"] + "?" + _planetary_token(), lon, lat, out_px=100)
-        except Exception as exc:  # noqa: BLE001
+        except Exception as exc:
             out["reason"] = f"Landsat read failed ({type(exc).__name__})"
             continue
         rb = (asset.get("raster:bands") or [{}])[0]
@@ -342,14 +340,14 @@ def analyse_source(lon: float, lat: float, last_seen: datetime, with_landsat: bo
                    first_seen: datetime | None = None) -> dict[str, Any]:
     """Full imagery verification for one location/time. Never raises for "no scene"; raises on service failure."""
     if last_seen.tzinfo is None:
-        last_seen = last_seen.replace(tzinfo=timezone.utc)
+        last_seen = last_seen.replace(tzinfo=UTC)
     base = {"available": False, "window_km": HALF_M * 2 / 1000,
             "search": {"collection": S2, "days_either_side": WINDOW_DAYS, "max_cloud_percent": MAX_CLOUD,
                        "centre_time": last_seen.isoformat(), "stac": STAC_URL, "before_window_days": [BEFORE_MIN_DAYS, BEFORE_MAX_DAYS]},
-            "computed_at": datetime.now(timezone.utc).isoformat(timespec="seconds")}
+            "computed_at": datetime.now(UTC).isoformat(timespec="seconds")}
     feats = stac_search(S2, lon, lat, last_seen - timedelta(days=BEFORE_MAX_DAYS + WINDOW_DAYS + 1), last_seen + timedelta(days=WINDOW_DAYS + 1))
     if first_seen is not None and first_seen.tzinfo is None:
-        first_seen = first_seen.replace(tzinfo=timezone.utc)
+        first_seen = first_seen.replace(tzinfo=UTC)
     after_candidates = pick_after(feats, last_seen, not_before=first_seen)
     result = {**base, "reason": f"No Sentinel-2 scene under {MAX_CLOUD:.0f}% cloud within {WINDOW_DAYS} days of the last "
                                 f"detection and after its first detection ({len(after_candidates)} candidate(s)).",
@@ -364,7 +362,6 @@ def analyse_source(lon: float, lat: float, last_seen: datetime, with_landsat: bo
         after = read_scene(cand["feature"], lon, lat)
         if after is None:
             continue
-        f = cand["feature"]
         result.update(available=True, reason=None, scene=_scene_json(cand), composites={"true_colour": "B04/B03/B02", "swir": "B12/B11/B8A"},
                       attribution="Contains modified Copernicus Sentinel data (ESA); Earth Search by Element 84; Landsat courtesy of USGS")
         hp = hot_pixels(after)
@@ -465,7 +462,7 @@ class DiskCache:
         os.replace(tmp, p)
 
     def prune(self, keep_days: int = 14) -> int:
-        n, cutoff = 0, datetime.now(timezone.utc).timestamp() - keep_days * 86400
+        n, cutoff = 0, datetime.now(UTC).timestamp() - keep_days * 86400
         for f in self.dir.glob("*.json") if self.dir.exists() else []:
             if f.stat().st_mtime < cutoff:
                 f.unlink(missing_ok=True)

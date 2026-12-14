@@ -21,7 +21,7 @@ import os
 import re
 import time
 from dataclasses import dataclass, field
-from datetime import date, datetime, timedelta, timezone
+from datetime import UTC, date, datetime, timedelta
 from pathlib import Path
 
 import numpy as np
@@ -196,7 +196,8 @@ def run(s: Scenario, *, speed: float = float("inf"), step_minutes: int = 60, lat
         deliver: bool = False, imagery: bool = False, data_root: Path = DATA_ROOT, cache_dir: Path | None = None,
         det: pd.DataFrame | None = None, progress=print, sleep=time.sleep) -> dict:
     """Run one scenario; returns the report (per-tick log, alerts, class of the expected source)."""
-    from src.alerts import notify, store as alert_store
+    from src.alerts import notify
+    from src.alerts import store as alert_store
     t_start, t_end = clock_range(s)
     det = load_detections(s, data_root) if det is None else det
     out_dir = Path(out_dir or DATA_ROOT / "thermal" / "replay")
@@ -239,12 +240,12 @@ def run(s: Scenario, *, speed: float = float("inf"), step_minutes: int = 60, lat
                 if conn is not None:
                     store.write_snapshot(out_dir, result)
                     # status first: the SSE event that persist_postgis queues must find the replay clock already in place
-                    store.write_status(out_dir, state="idle", last_success_at=datetime.now(timezone.utc), last_check_at=datetime.now(timezone.utc),
+                    store.write_status(out_dir, state="idle", last_success_at=datetime.now(UTC), last_check_at=datetime.now(UTC),
                                        latest_detection_at=avail.acq_datetime.max(), summary=result.summary,
                                        replay={"active": True, "scenario": s.id, "title": s.title, "virtual_time": clock.isoformat(),
                                                "from": t_start.isoformat(), "to": t_end.isoformat(), "speed": None if speed == float("inf") else speed,
                                                "latency_hours": latency_hours})
-                    run_id = store.persist_postgis(dsn, result)
+                    store.persist_postgis(dsn, result)
                     stats = alert_store.process_cycle(conn, result.sources, now=clock.to_pydatetime(), send=send)
                     created, dedup = stats["created"], stats["deduplicated"]
                 tick = Tick(clock, len(result.sources), new, created, dedup)
@@ -286,7 +287,7 @@ def _notify(conn) -> None:
         cur.execute("UPDATE data_revision SET revision = revision + 1, changed_at = NOW() WHERE id = 1 RETURNING revision")
         rev = cur.fetchone()[0]
         cur.execute("SELECT pg_notify('thermotrace_changes', %s)", (json.dumps({"revision": rev, "source": "nasa_firms", "kind": "thermal",
-                                                                              "committed_at": datetime.now(timezone.utc).isoformat()}),))
+                                                                              "committed_at": datetime.now(UTC).isoformat()}),))
     conn.commit()
 
 
@@ -309,12 +310,12 @@ def _simulate_alerts(sources: pd.DataFrame, clock: pd.Timestamp, report: dict, l
 
 def _imagery(result, clock, out_dir: Path) -> None:
     try:
-        from src.imagery import enrich
         from src.alerts import rules as alert_rules
+        from src.imagery import enrich
         priority = [a.source_id for a in alert_rules.evaluate(result.sources, now=clock.to_pydatetime())]
         result.sources, _ = enrich.enrich_sources(result.sources, Path(os.getenv("THERMAL_IMAGERY_DIR", out_dir.parent / "imagery")),
                                                   per_cycle=int(os.getenv("THERMAL_IMAGERY_PER_CYCLE", "4")), priority_ids=priority)
-    except Exception as exc:  # noqa: BLE001 - imagery is evidence, never a reason to stop a replay
+    except Exception as exc:
         logger.warning("imagery skipped: %s", exc)
 
 

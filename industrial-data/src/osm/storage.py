@@ -3,11 +3,9 @@ from __future__ import annotations
 from pathlib import Path
 
 import geopandas as gpd
-import pandas as pd
 from geoalchemy2 import Geometry
 from sqlalchemy.dialects.postgresql import JSONB
 from sqlalchemy.engine import Engine
-
 from src.temporal import merge_temporal_snapshots
 
 

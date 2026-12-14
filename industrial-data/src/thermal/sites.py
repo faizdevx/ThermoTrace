@@ -44,7 +44,7 @@ KINDS: dict[str, Kind] = {
 
 def kind_from_tags(tags: dict[str, Any]) -> str | None:
     """Map OSM tags to a thermal kind (None = not thermally relevant)."""
-    g = lambda k: str(tags.get(k, "")).lower()  # noqa: E731
+    g = lambda k: str(tags.get(k, "")).lower()
     if g("man_made") == "flare":
         return "gas_flare"
     ind = g("industrial")

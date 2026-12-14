@@ -3,11 +3,19 @@ from __future__ import annotations
 from pathlib import Path
 
 import geopandas as gpd
-import pandas as pd
 from geoalchemy2 import Geometry
-from sqlalchemy import BigInteger, Date, Float, JSON, MetaData, Table, Text, Column, text
+from sqlalchemy import (
+    JSON,
+    BigInteger,
+    Column,
+    Date,
+    Float,
+    MetaData,
+    Table,
+    Text,
+    text,
+)
 from sqlalchemy.engine import Engine
-
 from src.temporal import merge_temporal_snapshots
 
 

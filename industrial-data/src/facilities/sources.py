@@ -15,7 +15,6 @@ from pathlib import Path
 import numpy as np
 import pandas as pd
 from shapely.geometry import shape
-
 from src.thermal.sites import KINDS, kind_from_tags
 
 COLUMNS = ["source", "source_id", "name", "kind", "lat", "lon", "radius_m", "capacity_mw", "status", "fuel", "url",

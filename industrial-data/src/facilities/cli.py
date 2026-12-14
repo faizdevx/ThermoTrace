@@ -11,7 +11,15 @@ import os
 from pathlib import Path
 
 from .merge import merge
-from .sources import GEM_TRACKERS, discover_raw, load_gem, load_ggfr, load_osm, load_vnf, load_wri_gppd
+from .sources import (
+    GEM_TRACKERS,
+    discover_raw,
+    load_gem,
+    load_ggfr,
+    load_osm,
+    load_vnf,
+    load_wri_gppd,
+)
 from .store import persist_postgis, refresh_thermal_baseline, write_outputs
 
 

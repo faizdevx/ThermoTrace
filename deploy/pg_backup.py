@@ -23,7 +23,7 @@ import os
 import secrets
 import subprocess
 import sys
-from datetime import datetime, timezone
+from datetime import UTC, datetime
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -89,11 +89,11 @@ def backup(a) -> Path:
     user, db = ev.get("POSTGRES_USER", "thermotrace"), a.db or ev.get("POSTGRES_DB", "thermotrace")
     out = Path(a.out)
     out.mkdir(parents=True, exist_ok=True)
-    stamp = datetime.now(timezone.utc).strftime("%Y%m%dT%H%M%SZ")
+    stamp = datetime.now(UTC).strftime("%Y%m%dT%H%M%SZ")
     dump = out / f"{PREFIX}-{db}-{stamp}.dump"
     with dump.open("wb") as f:
         db_exec("pg_dump", "-U", user, "-d", db, "-Fc", "--no-owner", stdout=f)
-    manifest = {"created_at": datetime.now(timezone.utc).isoformat(), "database": db, "postgres": psql("SELECT version()", db, user),
+    manifest = {"created_at": datetime.now(UTC).isoformat(), "database": db, "postgres": psql("SELECT version()", db, user),
                 "row_counts": counts(db, user), "encrypted": False, "format": "pg_dump custom (-Fc)"}
     final = dump
     if a.passphrase_env:

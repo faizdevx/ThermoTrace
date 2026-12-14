@@ -16,7 +16,7 @@ import json
 import logging
 import os
 import threading
-from datetime import datetime, timezone
+from datetime import UTC, datetime
 from pathlib import Path
 from typing import Any, Iterator
 
@@ -119,7 +119,7 @@ class FileBackend:
         feats, meta = self._features()
         latest = None
         if f.hours:
-            latest = pd.Timestamp(meta.get("summary", {}).get("latest_detection") or datetime.now(timezone.utc))
+            latest = pd.Timestamp(meta.get("summary", {}).get("latest_detection") or datetime.now(UTC))
             latest = latest.tz_convert("UTC") if latest.tzinfo else latest.tz_localize("UTC")
         out = []
         for feat in feats:
@@ -197,13 +197,14 @@ class PostgisBackend:
 
     def available(self) -> bool:
         from sqlalchemy import text
+
         from backend.app.db import get_engine
         try:
             with get_engine().connect() as c:
                 return bool(c.execute(text(
                     "SELECT to_regclass('public.thermal_sources') IS NOT NULL AND "
                     "EXISTS (SELECT 1 FROM thermal_sources WHERE is_current)")).scalar())
-        except Exception:  # noqa: BLE001
+        except Exception:
             return False
 
     @staticmethod
@@ -248,6 +249,7 @@ class PostgisBackend:
 
     def list_sources(self, f: ThermalFilters, limit: int, offset: int):
         from sqlalchemy import text
+
         from backend.app.db import get_engine
         where, p = self._where(f)
         order = ("ORDER BY CASE alert_level WHEN 'critical' THEN 3 WHEN 'high' THEN 2 WHEN 'watch' THEN 1 ELSE 0 END DESC, "
@@ -261,6 +263,7 @@ class PostgisBackend:
 
     def get_source(self, source_id: str):
         from sqlalchemy import text
+
         from backend.app.db import get_engine
         with get_engine().connect() as c:
             row = c.execute(text(f"SELECT {self._COLS}, ST_X(geometry) lon, ST_Y(geometry) lat FROM thermal_sources "
@@ -279,6 +282,7 @@ class PostgisBackend:
 
     def stats(self, f: ThermalFilters):
         from sqlalchemy import text
+
         from backend.app.db import get_engine
         where, p = self._where(f)
         with get_engine().connect() as c:
@@ -294,6 +298,7 @@ class PostgisBackend:
 
     def run_info(self):
         from sqlalchemy import text
+
         from backend.app.db import get_engine
         with get_engine().connect() as c:
             r = c.execute(text("SELECT id, finished_at, detections, sources, latest_detection, summary FROM thermal_runs "

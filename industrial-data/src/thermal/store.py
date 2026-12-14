@@ -6,7 +6,7 @@ import logging
 import os
 import tempfile
 import time
-from datetime import datetime, timezone
+from datetime import UTC, datetime
 from pathlib import Path
 
 import numpy as np
@@ -213,7 +213,7 @@ def persist_postgis(dsn: str, a: Analysis) -> int:
             cur.execute("SELECT pg_notify('thermotrace_changes', %s)", (json.dumps({
                 "revision": revision, "source": "nasa_firms", "kind": "thermal", "sources": len(a.sources),
                 "alerts": int(a.sources.alert_level.notna().sum()),
-                "committed_at": datetime.now(timezone.utc).isoformat()}),))
+                "committed_at": datetime.now(UTC).isoformat()}),))
         return run_id
     finally:
         conn.close()
@@ -221,8 +221,9 @@ def persist_postgis(dsn: str, a: Analysis) -> int:
 
 def register_model(dsn: str, metrics_path) -> str | None:
     """Store the model's evaluation record next to the data it scored (served by /api/thermal/model)."""
-    import psycopg2
     from pathlib import Path as _P
+
+    import psycopg2
     p = _P(metrics_path)
     if not p.exists():
         return None

@@ -87,7 +87,7 @@ export function IndustryDetails({ site, removed, onClose }: Props) {
         transform: isOpen ? 'translateX(0)' : 'translateX(100%)',
         transition: 'transform 0.32s cubic-bezier(0.4,0,0.2,1)',
         display: 'flex', flexDirection: 'column',
-        fontFamily: "'IBM Plex Sans', 'Segoe UI', sans-serif", overflowY: 'auto',
+        fontFamily: "'IBM Plex Sans', 'Segoe UI', sans-serif", overflowY: 'auto', overscrollBehavior: 'contain',
       }}
     >
       <div style={{

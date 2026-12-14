@@ -33,7 +33,6 @@ const selectStyle: React.CSSProperties = {
   background: '#f8fafc',
   fontSize: 13,
   color: '#374151',
-  outline: 'none',
   cursor: 'pointer',
   transition: 'border-color 0.15s, background 0.15s',
   fontFamily: "'IBM Plex Sans', 'Segoe UI', sans-serif",
@@ -85,7 +84,7 @@ export function Header({
           }}>
             India Industrial Intelligence
           </p>
-          <h1 style={{ fontSize: 17, fontWeight: 800, color: '#0f172a', margin: 0, lineHeight: 1.1 }}>
+          <h1 style={{ fontSize: 17, fontWeight: 700, color: '#0f172a', margin: 0, lineHeight: 1.1 }}>
             ThermoTrace
           </h1>
         </div>
@@ -121,7 +120,7 @@ export function Header({
                 borderRadius: 10,
                 border: '1px solid #e2e8f0',
                 background: '#f8fafc',
-                fontSize: 13, color: '#0f172a', outline: 'none',
+                fontSize: 13, color: '#0f172a',
                 transition: 'border-color 0.15s, background 0.15s',
                 fontFamily: "'IBM Plex Sans', sans-serif",
               }}

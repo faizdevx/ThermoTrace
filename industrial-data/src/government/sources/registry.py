@@ -53,10 +53,13 @@ Adding a new adapter
 from __future__ import annotations
 
 import logging
-from typing import Any
+from typing import TYPE_CHECKING, Any
 
 from src.government.sources.base import AbstractGovernmentSource, SourceNotAvailable
 from src.government.sources.csv_file import CsvFileGovernmentSource
+
+if TYPE_CHECKING:
+    import geopandas as gpd
 
 logger = logging.getLogger(__name__)
 
@@ -244,7 +247,7 @@ def _empty_gdf() -> "gpd.GeoDataFrame":
 # Summary type
 # ---------------------------------------------------------------------------
 
-from dataclasses import dataclass, field  # noqa: E402
+from dataclasses import dataclass
 
 
 @dataclass

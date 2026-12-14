@@ -12,7 +12,6 @@ from pyproj import CRS
 from rapidfuzz import fuzz
 from shapely.geometry.base import BaseGeometry
 from shapely.ops import unary_union
-
 from src.government.processing import normalize_classification_value
 from src.osm.tags import normalize_free_text
 from src.temporal import current_extraction_date

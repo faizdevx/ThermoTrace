@@ -23,7 +23,7 @@ import math
 import os
 import re
 from dataclasses import dataclass
-from datetime import datetime, timezone
+from datetime import UTC, datetime
 
 import pandas as pd
 
@@ -135,7 +135,7 @@ def evaluate(sources: pd.DataFrame, now: datetime | None = None, cfg: dict | Non
     """Candidates (one per facility, the strongest source) among the current sources; ``vetoed`` collects source ids
     that passed a threshold but look like field burning."""
     cfg = cfg or settings()
-    now = now or datetime.now(timezone.utc)
+    now = now or datetime.now(UTC)
     best: dict[str, Candidate] = {}
     for row in sources.to_dict("records"):
         last = row.get("last_seen")

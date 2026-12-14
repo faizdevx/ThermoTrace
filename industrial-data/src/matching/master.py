@@ -68,12 +68,11 @@ from __future__ import annotations
 import logging
 from collections import Counter
 from datetime import UTC, date, datetime
-from typing import Any, Iterable, NamedTuple
+from typing import Any, Iterable
 
 import geopandas as gpd
 import pandas as pd
 from shapely.ops import unary_union
-
 from src.matching.resolution import (
     CandidateMatch,
     IndustrialRecord,

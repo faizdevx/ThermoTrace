@@ -98,7 +98,7 @@ export function AnalyticsPanel({ statistics, isOpen, onClose }: AnalyticsPanelPr
         transition: 'transform 0.32s cubic-bezier(0.4,0,0.2,1)',
         display: 'flex', flexDirection: 'column',
         fontFamily: "'IBM Plex Sans', 'Segoe UI', sans-serif",
-        overflowY: 'auto',
+        overflowY: 'auto', overscrollBehavior: 'contain',
       }}
     >
       {/* Header */}
@@ -154,7 +154,7 @@ export function AnalyticsPanel({ statistics, isOpen, onClose }: AnalyticsPanelPr
                   padding: '8px 12px', borderRadius: 12,
                   background: '#f8fafc', border: '1px solid #f1f5f9',
                 }}>
-                  <p style={{ fontSize: 18, fontWeight: 800, color: pill.color, margin: '0 0 2px' }}>{pill.value}</p>
+                  <p style={{ fontSize: 18, fontWeight: 700, color: pill.color, margin: '0 0 2px' }}>{pill.value}</p>
                   <p style={{ fontSize: 12, fontWeight: 600, color: '#64748b', margin: 0, textTransform: 'uppercase', letterSpacing: '0.07em' }}>{pill.label}</p>
                 </div>
               ))}

@@ -4,7 +4,7 @@ from __future__ import annotations
 import logging
 import signal
 import threading
-from datetime import datetime, timezone
+from datetime import UTC, datetime
 
 from .config import SyncConfig
 from .db import connect, run_migrations
@@ -73,7 +73,7 @@ class Worker:
         if row is None:
             register_sources(self.cfg)
             return None
-        trigger = _due_trigger(self.cfg, row, datetime.now(timezone.utc))
+        trigger = _due_trigger(self.cfg, row, datetime.now(UTC))
         if trigger is None:
             return None
         outcome = run_osm_job(self.cfg, trigger, self.stop)
@@ -88,7 +88,7 @@ class Worker:
                 run_migrations(self.cfg.dsn)
                 register_sources(self.cfg)
                 break
-            except Exception:  # noqa: BLE001 - DB may still be starting
+            except Exception:
                 logger.exception("startup failed; retrying in 5s")
                 if self.stop.wait(5):
                     return
@@ -96,7 +96,7 @@ class Worker:
         while not self.stop.is_set():
             try:
                 self.tick()
-            except Exception:  # noqa: BLE001 - never let one bad tick kill the worker
+            except Exception:
                 logger.exception("tick failed")
             self.stop.wait(self.cfg.tick_seconds)
         logger.info("worker stopped cleanly")

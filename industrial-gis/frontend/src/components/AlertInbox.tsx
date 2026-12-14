@@ -125,7 +125,7 @@ export function AlertInbox({ alerts, open, onClose, onLocate }: {
           : 'Alerts need the PostGIS stack (not available in this mode).'}
         {alerts.error ? <span style={{ color: '#b91c1c' }}> · {alerts.error}</span> : null}
       </div>
-      <div style={{ overflowY: 'auto', flex: 1, padding: '0 14px 14px' }}>
+      <div style={{ overflowY: 'auto', overscrollBehavior: 'contain', flex: 1, padding: '0 14px 14px' }}>
         {alerts.available && alerts.alerts.length === 0 && <p style={{ fontSize: 13, color: '#64748b' }}>No alerts yet. A source becomes an alert when it looks like an industrial fire or runs far above its facility's own baseline.</p>}
         {alerts.alerts.map(a => {
           const row = alertRow(a);

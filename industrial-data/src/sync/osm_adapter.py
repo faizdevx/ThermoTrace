@@ -20,14 +20,14 @@ import subprocess
 import threading
 import urllib.parse
 from dataclasses import dataclass
-from datetime import datetime, timezone
+from datetime import UTC, datetime
 from email.utils import parsedate_to_datetime
 from pathlib import Path
 from typing import Callable, Optional
 
 import requests
 
-from .config import OsmSourceConfig, SyncConfig
+from .config import SyncConfig
 
 logger = logging.getLogger(__name__)
 
@@ -69,7 +69,7 @@ def parse_state_text(text: str) -> tuple[int, datetime]:
     except (KeyError, ValueError) as exc:
         raise SourceUnavailable(f"unparseable replication state: {text[:120]!r}") from exc
     if timestamp.tzinfo is None:
-        timestamp = timestamp.replace(tzinfo=timezone.utc)
+        timestamp = timestamp.replace(tzinfo=UTC)
     return sequence, timestamp
 
 
@@ -111,7 +111,7 @@ def read_local_state(cur) -> Optional[LocalState]:
     if raw_ts:
         timestamp = datetime.fromisoformat(raw_ts.replace("Z", "+00:00"))
         if timestamp.tzinfo is None:
-            timestamp = timestamp.replace(tzinfo=timezone.utc)
+            timestamp = timestamp.replace(tzinfo=UTC)
     return LocalState(int(props["replication_sequence_number"]), timestamp, props.get("replication_base_url"))
 
 
@@ -238,7 +238,7 @@ def download_extract(cfg: SyncConfig, dest_dir: Path, force: bool = False) -> Pa
 
 
 def _md5(path: Path) -> str:
-    digest = hashlib.md5()  # noqa: S324 - integrity check against the publisher's .md5, not security
+    digest = hashlib.md5()
     with open(path, "rb") as handle:
         for block in iter(lambda: handle.read(1 << 20), b""):
             digest.update(block)

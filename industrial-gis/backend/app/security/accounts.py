@@ -4,7 +4,7 @@ from __future__ import annotations
 import hashlib
 import re
 import secrets
-from datetime import datetime, timedelta, timezone
+from datetime import UTC, datetime, timedelta
 
 from . import ROLES, passwords
 
@@ -58,7 +58,7 @@ def authenticate(conn, username: str, password: str) -> tuple[dict | None, str]:
             conn.rollback()
             return None, "unknown"
         user, pw_hash, failed, locked_until = _user(r[:8]), r[8], r[9], r[10]
-        now = datetime.now(timezone.utc)
+        now = datetime.now(UTC)
         if locked_until and locked_until > now:
             passwords.spend_time()
             conn.rollback()
@@ -93,13 +93,13 @@ def session_user(conn, token: str | None, idle_minutes: int) -> dict | None:
     if not token:
         return None
     with conn.cursor() as cur:
-        cur.execute(f"SELECT u.user_id, u.username, u.display_name, u.role, u.active, u.must_change_password, u.created_at, u.last_login_at, s.last_seen "
+        cur.execute("SELECT u.user_id, u.username, u.display_name, u.role, u.active, u.must_change_password, u.created_at, u.last_login_at, s.last_seen "
                     "FROM sessions s JOIN users u USING (user_id) WHERE s.token_hash = %s AND s.expires_at > now()", (hash_token(token),))
         r = cur.fetchone()
         if r is None:
             conn.rollback()
             return None
-        now = datetime.now(timezone.utc)
+        now = datetime.now(UTC)
         if not r[4] or now - r[8] > timedelta(minutes=idle_minutes):
             cur.execute("DELETE FROM sessions WHERE token_hash = %s", (hash_token(token),))
             conn.commit()

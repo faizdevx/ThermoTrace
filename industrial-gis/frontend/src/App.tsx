@@ -401,8 +401,6 @@ export default function App() {
     && health.database.status !== 'ok' && health.database.status !== 'not_used';
   const datasetEmpty = !STATIC_DATA && health !== null && !synthetic && health.ready === false && !dbProblem
     && (health.dataset?.active_sites ?? 0) === 0;
-  const anyFilter = Boolean(activeQuery || selectedState || selectedDistrict || selectedIndustryType
-    || selectedStatus || selectedConfidence);
   const dataMode = health?.data_mode ?? '';
 
   return (
@@ -444,7 +442,7 @@ export default function App() {
           background: 'rgba(255,255,255,0.95)', border: '1px solid rgba(186,230,255,0.6)',
           boxShadow: '0 2px 14px rgba(14,165,233,0.10)',
         }}>
-          <h1 style={{ margin: 0, fontSize: 17, fontWeight: 800, color: '#0f172a', letterSpacing: '-0.01em' }}>
+          <h1 style={{ margin: 0, fontSize: 17, fontWeight: 700, color: '#0f172a', letterSpacing: '-0.01em' }}>
             Thermo<span style={{ color: '#ea580c' }}>Trace</span>
           </h1>
           <nav role="tablist" aria-label="Views" style={{ display: 'flex', gap: 4 }}>
@@ -457,7 +455,12 @@ export default function App() {
             ))}
           </nav>
           <FacilitySearch features={facilities?.features} loaded={facilities !== null}
-            onPick={h => { setView('map'); setShowFacilities(true); requestFit(boxAround(h.lat, h.lon)); }} />
+            onPick={h => {
+              setView('map'); setShowFacilities(true); requestFit(boxAround(h.lat, h.lon));
+              // map dots are click-only (canvas): picking a facility with live heat opens that source, so keyboard users reach it too
+              const src = thermal.data?.features.find(f => f.properties.site_ref === h.id && f.properties.site_within);
+              if (src) thermal.select(src.properties.source_id);
+            }} />
           <span style={{ flex: 1 }} />
           {alerts.available && (
             <button data-testid="open-inbox" onClick={() => { setView('map'); setShowInbox(v => !v); }}
@@ -516,6 +519,8 @@ export default function App() {
         )}
       </div>
 
+      {/* display: contents keeps the flex layout; the element still exposes the main landmark */}
+      <main style={{ display: 'contents' }}>
       <div style={{ flexShrink: 0, padding: '8px 14px 0', display: view === 'map' ? undefined : 'none' }}>
         {showSites ? (
           <StatisticsCards statistics={statistics} onShowAnalytics={() => setShowAnalytics(true)} />
@@ -625,10 +630,15 @@ export default function App() {
             position: 'absolute', ...(narrow ? { bottom: 70, right: 12 } : { top: 12, right: 12 }), zIndex: 500, background: 'rgba(255,255,255,0.94)',
             borderRadius: 12, padding: '8px 12px', fontSize: 12, boxShadow: '0 2px 12px rgba(15,23,42,0.12)',
           }}>
-            <p onClick={narrow ? () => setLayersOpen(o => !o) : undefined} role={narrow ? 'button' : undefined}
-              style={{ fontSize: 12, fontWeight: 700, textTransform: 'uppercase', letterSpacing: '0.1em', color: '#64748b', margin: narrow && !layersOpen ? 0 : '0 0 4px', cursor: narrow ? 'pointer' : undefined }}>
-              Layers{narrow ? (layersOpen ? ' ▾' : ' ▸') : ''}
-            </p>
+            {narrow ? (
+              <button onClick={() => setLayersOpen(o => !o)} aria-expanded={layersOpen}
+                style={{ fontSize: 12, fontWeight: 700, textTransform: 'uppercase', letterSpacing: '0.1em', color: '#64748b', margin: layersOpen ? '0 0 4px' : 0,
+                  padding: 0, border: 'none', background: 'none', cursor: 'pointer', fontFamily: 'inherit' }}>
+                Layers {layersOpen ? '▾' : '▸'}
+              </button>
+            ) : (
+              <p style={{ fontSize: 12, fontWeight: 700, textTransform: 'uppercase', letterSpacing: '0.1em', color: '#64748b', margin: '0 0 4px' }}>Layers</p>
+            )}
             <div style={{ display: narrow && !layersOpen ? 'none' : undefined }}>
             <label style={{ display: 'flex', gap: 6, alignItems: 'center', cursor: 'pointer' }}
               title="Merged OSM + WRI + Global Energy Monitor + VIIRS Nightfire facilities (blue = confirmed by 2+ sources)">
@@ -707,6 +717,8 @@ export default function App() {
           )}
         </div>
       </div>
+
+      </main>
 
       <IndustryDetails site={selectedSite} removed={selectedRemoved} onClose={handleCloseDetails} />
       <ThermalDetails

@@ -7,7 +7,7 @@ import json
 import logging
 import secrets
 import time
-from datetime import datetime, timezone
+from datetime import UTC, datetime
 from typing import Any, Iterator
 
 from fastapi import APIRouter, Depends, Header, HTTPException, Query, Request, Response
@@ -15,9 +15,17 @@ from fastapi.responses import StreamingResponse
 from sqlalchemy.exc import DBAPIError, OperationalError
 
 from backend.app.config import get_settings
-from backend.app.security import audit as audit_log, deps as sec
 from backend.app.db import check_db_connection
-from backend.app.services import catalog, events, facilities_repo, imagery, sync_status, thermal_repo
+from backend.app.security import audit as audit_log
+from backend.app.security import deps as sec
+from backend.app.services import (
+    catalog,
+    events,
+    facilities_repo,
+    imagery,
+    sync_status,
+    thermal_repo,
+)
 from backend.app.services import postgis_repo as repo
 from backend.app.services.postgis_repo import InvalidFilter, parse_bbox
 
@@ -42,7 +50,7 @@ def _audit_export(request: Request | None, action: str, detail: dict[str, Any]) 
         return
     try:
         sec.audit_event(request, action, None, detail)
-    except Exception:  # noqa: BLE001
+    except Exception:
         if get_settings().auth_mode != "off":
             raise HTTPException(status_code=503, detail="Could not write the audit log; the export was refused.") from None
         logger.warning("export not audited (no audit log)")
@@ -82,7 +90,7 @@ def health() -> dict[str, Any]:
         "status": "ok",                       # API process is alive
         "data_mode": settings.data_mode,
         "synthetic": settings.data_mode == "synthetic",
-        "time": datetime.now(timezone.utc).isoformat(),
+        "time": datetime.now(UTC).isoformat(),
     }
     if settings.data_mode == "synthetic":
         body["database"] = {"status": "not_used"}
@@ -97,7 +105,7 @@ def health() -> dict[str, Any]:
             body["dataset"] = summary
             body["revision"] = summary["revision"]
             body["ready"] = summary["active_sites"] > 0
-        except Exception:  # noqa: BLE001 - schema missing etc.
+        except Exception:
             logger.exception("health: dataset summary failed")
             body["database"] = {"status": "error"}
             body["ready"] = False
@@ -180,7 +188,7 @@ def export_industries(
     filters = _filters(q=q, bbox=bbox, state=state, district=district,
                        industry_type=industry_type, status=status, confidence=confidence)
     parse_bbox(bbox)
-    stamp = datetime.now(timezone.utc).strftime("%Y%m%dT%H%M%SZ")
+    stamp = datetime.now(UTC).strftime("%Y%m%dT%H%M%SZ")
     if _live():
         total = repo.count_matching(filters)
         revision = repo.get_revision()["revision"]
@@ -286,7 +294,7 @@ def statistics(
 @router.get("/sync/status")
 def sync_status_endpoint() -> dict[str, Any]:
     """Liveness, database readiness, per-source freshness and data revision - reported separately."""
-    now = datetime.now(timezone.utc)
+    now = datetime.now(UTC)
     if not _live():
         return {"data_mode": "synthetic", "overall": {"state": "not_configured",
                 "reason": "Synthetic demo data: no synchronization."}, "sources": [], "revision": 0,
@@ -364,7 +372,7 @@ async def event_stream(request: Request):
             if _live():
                 try:
                     current = await asyncio.to_thread(repo.get_revision)
-                except Exception:  # noqa: BLE001
+                except Exception:
                     current = {"revision": None}
             yield "retry: 3000\n"
             yield events.format_sse("hello", {"revision": current.get("revision"),
@@ -430,6 +438,7 @@ def thermal_model() -> dict[str, Any]:
 
     try:
         from sqlalchemy import text
+
         from backend.app.db import get_engine
         with get_engine().connect() as c:
             row = c.execute(text("SELECT model_version, metrics, registered_at FROM thermal_model "
@@ -437,7 +446,7 @@ def thermal_model() -> dict[str, Any]:
         if row:
             return {"available": True, "source": "database", "model_version": row["model_version"],
                     "registered_at": row["registered_at"].isoformat(), "metrics": row["metrics"]}
-    except Exception:  # noqa: BLE001 - no database / table: fall back to the file next to the model
+    except Exception:
         pass
     default = _Path(__file__).resolve().parents[4] / "industrial-data" / "models" / "metrics.json"
     path = _Path(_os.getenv("THERMAL_MODEL_METRICS", str(default)))
@@ -475,7 +484,7 @@ def dashboard() -> dict[str, Any]:
                 return dash.from_postgis(conn, metrics)
             finally:
                 conn.close()
-        except Exception as exc:  # noqa: BLE001 - fall back to the snapshot rather than a blank dashboard
+        except Exception as exc:
             logger.warning("dashboard from PostGIS failed (%s); using the snapshot", exc)
     backend = _thermal_backend()
     feats, _ = backend.list_sources(_thermal_filters(None, None, None, None, False, None, None), thermal_repo.MAX_LIMIT, 0)
@@ -521,7 +530,7 @@ def alert_report(alert_id: int, request: Request, imagery: bool = True, _user=De
         try:   # the cached analysis when the worker made one; computed on demand otherwise (20-30 s the first time)
             from backend.app.services import imagery as imagery_service
             img = imagery_service.chip_for(a["source_id"], a["lon"], a["lat"], a["last_seen"], a.get("first_seen"))
-        except Exception as exc:  # noqa: BLE001 - a report without imagery beats no report
+        except Exception as exc:
             logger.warning("report imagery for alert %s unavailable: %s", alert_id, exc)
     pdf = report.build_pdf(a, img)
     _audit_export(request, "export.report", {"alert_id": alert_id, "bytes": len(pdf)})
@@ -574,7 +583,7 @@ def thermal_status() -> dict[str, Any]:
         return {"backend": backend.name, "available": False,
                 "reason": "No thermal snapshot yet. Run: python -m src.thermal.cli refresh"}
     info = backend.run_info()
-    now = datetime.now(timezone.utc)
+    now = datetime.now(UTC)
     st = info.get("status") or {}
 
     def age(key):
@@ -629,7 +638,7 @@ def thermal_source_imagery(source_id: str) -> dict[str, Any]:
     lon, lat = feature["geometry"]["coordinates"]
     try:
         return imagery.chip_for(source_id, lon, lat, feature["properties"]["last_seen"], feature["properties"].get("first_seen"))
-    except Exception as exc:  # noqa: BLE001 - STAC / COG network failures
+    except Exception as exc:
         logger.warning("imagery failed for %s: %s", source_id, exc)
         raise HTTPException(status_code=502, detail="Satellite imagery service unavailable. Try again later.") from exc
 
@@ -660,7 +669,7 @@ def thermal_export(
     features, total = backend.list_sources(flt, 1_000_000, 0)
     used = dict(thermal_class=thermal_class, bbox=bbox, state=state, site_kind=site_kind, min_frp=min_frp, alerts_only=alerts_only, hours=hours)
     _audit_export(request, "export.thermal", {"format": format, "filters": {k: v for k, v in used.items() if v not in (None, False)}, "rows": total})
-    stamp = datetime.now(timezone.utc).strftime("%Y%m%dT%H%M%SZ")
+    stamp = datetime.now(UTC).strftime("%Y%m%dT%H%M%SZ")
     return StreamingResponse(
         thermal_repo.export_rows(features, format),
         media_type="text/csv; charset=utf-8" if format == "csv" else "application/geo+json",

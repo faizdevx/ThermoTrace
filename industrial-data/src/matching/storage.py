@@ -5,10 +5,21 @@ from pathlib import Path
 import geopandas as gpd
 import pandas as pd
 from geoalchemy2 import Geometry
-from sqlalchemy import BigInteger, Boolean, Column, Date, DateTime, Float, Integer, MetaData, Table, Text, text
+from sqlalchemy import (
+    BigInteger,
+    Boolean,
+    Column,
+    Date,
+    DateTime,
+    Float,
+    Integer,
+    MetaData,
+    Table,
+    Text,
+    text,
+)
 from sqlalchemy.dialects.postgresql import JSONB
 from sqlalchemy.engine import Engine
-
 from src.temporal import merge_temporal_snapshots
 
 _SOURCE_RECORDS_UPSERT = """

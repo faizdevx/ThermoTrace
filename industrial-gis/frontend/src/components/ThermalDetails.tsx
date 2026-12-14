@@ -44,6 +44,7 @@ type ImageryState = { status: 'loading' } | { status: 'error' } | { status: 'don
 /** One Sentinel-2 chip pair for the open source, fetched when the source changes (cached server-side). */
 function ImageryPanel({ sourceId }: { sourceId: string }) {
   const [state, setState] = useState<ImageryState>({ status: 'loading' });
+  const [attempt, setAttempt] = useState(0);
   useEffect(() => {
     const controller = new AbortController();
     setState({ status: 'loading' });
@@ -51,10 +52,15 @@ function ImageryPanel({ sourceId }: { sourceId: string }) {
       .then(data => setState({ status: 'done', data }))
       .catch(() => { if (!controller.signal.aborted) setState({ status: 'error' }); });
     return () => controller.abort();
-  }, [sourceId]);
+  }, [sourceId, attempt]);
 
   if (state.status === 'loading') return <span style={{ fontSize: 12, color: '#64748b' }}>Searching Sentinel-2 and Landsat scenes (up to 30 s the first time)…</span>;
-  if (state.status === 'error') return <span style={{ fontSize: 12, color: '#b91c1c' }}>Satellite imagery service unavailable.</span>;
+  if (state.status === 'error') return (
+    <span style={{ fontSize: 12, color: '#b91c1c' }}>
+      Unable to reach the satellite imagery service.{' '}
+      <button onClick={() => setAttempt(a => a + 1)} style={{ color: '#0369a1', background: 'none', border: 'none', padding: 0, cursor: 'pointer', textDecoration: 'underline', font: 'inherit' }}>Try again</button>
+    </span>
+  );
   const e = imageryEvidence(state.data);
   const figure = (key: string, src: string, caption: string) => (
     <figure key={key} style={{ margin: 0, flex: '1 1 45%', position: 'relative', minWidth: 120 }}>
@@ -188,7 +194,7 @@ export function ThermalDetails({ feature, info, gone, onClose }: Props) {
       aria-hidden={!open}
       style={{
         position: 'fixed', top: 0, right: 0, width: 400, maxWidth: '100vw', height: '100vh', background: '#fff',
-        boxShadow: '-6px 0 48px rgba(15,23,42,0.14)', zIndex: 620, overflowY: 'auto',
+        boxShadow: '-6px 0 48px rgba(15,23,42,0.14)', zIndex: 620, overflowY: 'auto', overscrollBehavior: 'contain',
         transform: open ? 'translateX(0)' : 'translateX(100%)', transition: 'transform 0.32s cubic-bezier(0.4,0,0.2,1)',
         fontFamily: "'IBM Plex Sans', 'Segoe UI', sans-serif",
       }}

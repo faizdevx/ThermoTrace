@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react';
 import { fetchDashboard } from '@/services/api';
-import { CLASS_ORDER, modelStory, pct, severityLine, stackedMix } from '@/components/dashboardView';
+import { CLASS_ORDER, modelStory, severityLine, stackedMix } from '@/components/dashboardView';
 import type { DashboardData } from '@/types/industrial';
 
 const COLORS: Record<string, string> = {
@@ -19,7 +19,7 @@ function Stat({ label, value, sub, tone }: { label: string; value: string; sub?:
   return (
     <div style={{ ...card, flex: '1 1 190px' }}>
       <p style={h}>{label}</p>
-      <p style={{ margin: 0, fontSize: 30, fontWeight: 800, color: tone ?? '#0f172a', lineHeight: 1.1 }}>{value}</p>
+      <p style={{ margin: 0, fontSize: 30, fontWeight: 700, color: tone ?? '#0f172a', lineHeight: 1.1 }}>{value}</p>
       {sub && <p style={{ margin: '4px 0 0', fontSize: 12, color: '#64748b' }}>{sub}</p>}
     </div>
   );
@@ -112,11 +112,12 @@ export function Dashboard({ onOpenInbox }: { onOpenInbox?: () => void }) {
   return (
     <div data-testid="dashboard" style={{ display: 'grid', gap: 12 }}>
       <div style={{ display: 'flex', flexWrap: 'wrap', gap: 12 }}>
-        <div style={{ ...card, flex: '1 1 190px', cursor: onOpenInbox ? 'pointer' : undefined }} onClick={onOpenInbox} role={onOpenInbox ? 'button' : undefined}>
-          <p style={h}>Alerts today</p>
-          <p data-testid="alerts-today" style={{ margin: 0, fontSize: 30, fontWeight: 800, color: data.alerts.today ? '#dc2626' : '#0f172a', lineHeight: 1.1 }}>{data.alerts.today}</p>
-          <p style={{ margin: '4px 0 0', fontSize: 12, color: '#64748b' }}>{severityLine(data.alerts.today_by_severity)} · {data.alerts.open} open in the inbox</p>
-        </div>
+        <button onClick={onOpenInbox} disabled={!onOpenInbox}
+          style={{ ...card, flex: '1 1 190px', cursor: onOpenInbox ? 'pointer' : undefined, border: 'none', textAlign: 'start', font: 'inherit', color: 'inherit' }}>
+          <span style={{ ...h, display: 'block' }}>Alerts today</span>
+          <span data-testid="alerts-today" style={{ display: 'block', margin: 0, fontSize: 30, fontWeight: 700, color: data.alerts.today ? '#dc2626' : '#0f172a', lineHeight: 1.1 }}>{data.alerts.today}</span>
+          <span style={{ display: 'block', margin: '4px 0 0', fontSize: 12, color: '#64748b' }}>{severityLine(data.alerts.today_by_severity)} · {data.alerts.open} open in the inbox</span>
+        </button>
         <Stat label="Thermal sources" value={data.totals.sources.toLocaleString()} sub={`${data.totals.detections.toLocaleString()} VIIRS detections`} />
         <Stat label="Industrial heat" value={ind.toLocaleString()} sub={`${((ind / Math.max(data.totals.sources, 1)) * 100).toFixed(0)}% of sources; crop burning is ${crop.toLocaleString()}`} tone="#b91c1c" />
         <Stat label="Newest detection" value={data.totals.newest_detection ? new Date(data.totals.newest_detection).toISOString().slice(0, 10) : 'n/a'} sub={`${data.totals.newest_detection ? new Date(data.totals.newest_detection).toISOString().slice(11, 16) + ' UTC · ' : ''}checked ${new Date(data.generated_at).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}`} />

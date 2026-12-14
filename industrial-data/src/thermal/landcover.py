@@ -13,7 +13,6 @@ from pathlib import Path
 
 import numpy as np
 import pandas as pd
-
 from src import netguard
 
 logger = logging.getLogger(__name__)
@@ -47,7 +46,7 @@ def _open(url: str):
             with rasterio.Env(GDAL_DISABLE_READDIR_ON_OPEN="EMPTY_DIR", CPL_VSIL_CURL_ALLOWED_EXTENSIONS=".tif",
                               GDAL_HTTP_MULTIPLEX="YES", GDAL_HTTP_TIMEOUT="30"):
                 cache[url] = rasterio.open(url)
-        except Exception:  # noqa: BLE001 - tile missing (open ocean) or network error
+        except Exception:
             cache[url] = None
     return cache[url]
 
@@ -66,7 +65,7 @@ def sample_one(lat: float, lon: float, radius_m: float = 150.0) -> dict[str, flo
     try:
         with rasterio.Env(GDAL_DISABLE_READDIR_ON_OPEN="EMPTY_DIR"):
             arr = ds.read(1, window=win, boundless=True, fill_value=0)
-    except Exception:  # noqa: BLE001
+    except Exception:
         return {}
     yy, xx = np.ogrid[-half:half + 1, -half:half + 1]
     arr = arr[(yy ** 2 + xx ** 2) <= half ** 2]

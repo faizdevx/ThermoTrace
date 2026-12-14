@@ -38,9 +38,12 @@ from __future__ import annotations
 
 import logging
 from pathlib import Path
-from typing import Any
+from typing import TYPE_CHECKING, Any
 
 import yaml
+
+if TYPE_CHECKING:
+    import pandas as pd
 
 logger = logging.getLogger(__name__)
 
@@ -333,7 +336,6 @@ def classify_series(
     pd.Series
         Taxonomy codes with the same index as the input.
     """
-    import pandas as pd
 
     if osm_mode:
         return series.map(lambda v: taxonomy.classify_osm_tag(v))

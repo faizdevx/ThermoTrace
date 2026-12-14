@@ -28,15 +28,13 @@ Design Notes
 """
 from __future__ import annotations
 
-from dataclasses import dataclass, field
+from dataclasses import dataclass
 from datetime import date
 from typing import Any
 
 import geopandas as gpd
 import pandas as pd
-
 from src.temporal import current_extraction_date
-
 
 # ---------------------------------------------------------------------------
 # Public types

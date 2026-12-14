@@ -56,7 +56,7 @@ def check_db_connection() -> bool:
         with get_engine().connect() as conn:
             conn.execute(text("SELECT 1"))
         return True
-    except Exception as exc:  # noqa: BLE001
+    except Exception as exc:
         logger.warning("Database connection check failed: %s", exc)
         return False
 
@@ -67,5 +67,5 @@ def _redact_url(url: str) -> str:
         from sqlalchemy.engine import make_url
         u = make_url(url)
         return str(u.set(password="***"))
-    except Exception:  # noqa: BLE001
+    except Exception:
         return "<redacted>"

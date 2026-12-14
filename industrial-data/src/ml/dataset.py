@@ -2,12 +2,11 @@
 from __future__ import annotations
 
 import logging
-from datetime import date, timedelta
+from datetime import timedelta
 from pathlib import Path
 
 import numpy as np
 import pandas as pd
-
 from src.labels import rules as R
 from src.thermal import baseline as bl
 from src.thermal import classifier

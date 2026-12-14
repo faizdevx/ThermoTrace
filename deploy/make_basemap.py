@@ -31,7 +31,7 @@ RELEASE = "https://api.github.com/repos/protomaps/go-pmtiles/releases/latest"
 
 def _get(url: str) -> bytes:
     req = urllib.request.Request(url, headers={"User-Agent": "ThermoTrace-basemap/1.0"})
-    with urllib.request.urlopen(req, timeout=60) as r:  # noqa: S310
+    with urllib.request.urlopen(req, timeout=60) as r:
         return r.read()
 
 

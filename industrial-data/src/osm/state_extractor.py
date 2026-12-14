@@ -33,7 +33,6 @@ from typing import Any
 
 import geopandas as gpd
 import pandas as pd
-
 from src.boundaries.repository import load_districts_for_state
 from src.osm.config import get_osm_cleaning_config, get_osm_source_config
 from src.osm.overpass import (

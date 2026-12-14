@@ -6,7 +6,7 @@ is invented.
 """
 from __future__ import annotations
 
-from datetime import datetime, timezone
+from datetime import UTC, datetime
 from typing import Any
 
 INDUSTRIAL = ("industrial_persistent", "industrial_fire_candidate", "unmapped_persistent")
@@ -42,7 +42,7 @@ def _downsample(rows: list[dict], n: int = MAX_SERIES) -> list[dict]:
 
 
 def from_postgis(conn, metrics: dict[str, Any] | None, days: int = 14) -> dict[str, Any]:
-    out: dict[str, Any] = {"backend": "postgis", "generated_at": datetime.now(timezone.utc).isoformat()}
+    out: dict[str, Any] = {"backend": "postgis", "generated_at": datetime.now(UTC).isoformat()}
     with conn.cursor() as cur:
         cur.execute("SELECT count(*), COALESCE(sum(n_detections), 0), max(last_seen) FROM thermal_sources WHERE is_current")
         n, det, last = cur.fetchone()
@@ -81,7 +81,7 @@ def from_features(features: list[dict[str, Any]], metrics: dict[str, Any] | None
         s["industrial"] += p["thermal_class"] in INDUSTRIAL
         s["flagged"] += bool(p.get("alert_level"))
     top = sorted(({"state": k, **v} for k, v in states.items()), key=lambda x: -x["sources"])[:10]
-    return {"backend": "snapshot", "generated_at": datetime.now(timezone.utc).isoformat(),
+    return {"backend": "snapshot", "generated_at": datetime.now(UTC).isoformat(),
             "totals": {"sources": len(features), "detections": sum(int(f["properties"].get("n_detections", 0)) for f in features),
                        "newest_detection": max((f["properties"].get("last_seen") for f in features), default=None)},
             "by_class": by_class, "top_states": top,

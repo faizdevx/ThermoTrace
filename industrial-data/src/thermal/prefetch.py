@@ -18,7 +18,6 @@ import sys
 from pathlib import Path
 
 import pandas as pd
-
 from src import netguard
 
 logger = logging.getLogger("thermotrace.prefetch")
@@ -99,7 +98,7 @@ def prefetch_imagery() -> dict:
         try:
             core.cached_analysis(sid, lon, lat, last.isoformat(), cache=cache, first_seen=first.isoformat() if first else None)
             done += 1
-        except Exception as exc:  # noqa: BLE001
+        except Exception as exc:
             failed += 1
             logger.warning("imagery for %s failed: %s", sid, exc)
     out = {"alerts": len(rows), "cached": done, "failed": failed, "dir": str(core.default_cache_dir())}

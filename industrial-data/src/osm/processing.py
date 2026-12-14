@@ -9,11 +9,11 @@ import geopandas as gpd
 import pandas as pd
 from pyproj import CRS
 from rapidfuzz import fuzz
-from shapely.geometry import MultiPoint
 from shapely.strtree import STRtree
-
-
-from src.osm.tags import normalize_free_text, normalize_industrial_type, normalize_raw_tags
+from src.osm.tags import (
+    normalize_free_text,
+    normalize_industrial_type,
+)
 from src.temporal import current_extraction_date
 
 try:

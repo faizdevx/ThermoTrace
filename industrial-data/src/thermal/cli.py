@@ -17,8 +17,7 @@ import random
 import signal
 import sys
 import threading
-import time
-from datetime import datetime, timezone
+from datetime import UTC, datetime
 from pathlib import Path
 
 import pandas as pd
@@ -39,7 +38,7 @@ def load_sites() -> SiteIndex | None:
     if dsn and os.getenv("THERMAL_SITES_FROM_DB", "").lower() in ("1", "true", "yes"):
         try:
             return SiteIndex.from_postgis(dsn.replace("postgresql+psycopg2://", "postgresql://"))
-        except Exception as exc:  # noqa: BLE001
+        except Exception as exc:
             logger.warning("could not read facilities from PostGIS (%s); falling back to GeoJSON", exc)
     # merged, provenance-tracked facility database first (python -m src.facilities.cli build)
     merged = env_path("THERMAL_FACILITIES_GEOJSON", "data/facilities/facilities.geojson")
@@ -61,7 +60,7 @@ def load_baseline(sites: SiteIndex | None) -> baseline_mod.BaselineIndex | None:
             index = baseline_mod.BaselineIndex.from_postgis(dsn.replace("postgresql+psycopg2://", "postgresql://"))
             if len(index):
                 return index
-        except Exception as exc:  # noqa: BLE001
+        except Exception as exc:
             logger.warning("baseline view unavailable (%s); trying the baseline file", exc)
     index = baseline_mod.BaselineIndex.load(env_path("THERMAL_BASELINE_DIR", "data/baseline"))
     if index is None:
@@ -85,14 +84,14 @@ def refresh_once(out_dir: Path, window_days: int, use_landcover: bool = True, in
                  force: bool = False) -> dict:
     """One cycle. Publishes (snapshot + PostGIS + notifications) ONLY when FIRMS delivered new detections,
     so an unchanged source never creates a new revision or wakes clients."""
-    started = datetime.now(timezone.utc)
+    started = datetime.now(UTC)
     store.write_status(out_dir, state="checking", last_attempt_at=started, poll_interval_seconds=interval_seconds)
     try:
         fresh = firms.fetch(firms.FirmsConfig.from_env())
         history = store.load_history(out_dir)
         known = set(history["detection_id"]) if len(history) else set()
         new_count = int((~fresh["detection_id"].isin(known)).sum())
-        checked = datetime.now(timezone.utc)
+        checked = datetime.now(UTC)
         if known and new_count == 0 and not force and store.snapshot_exists(out_dir):
             status = store.write_status(out_dir, state="idle", last_check_at=checked, last_error=None,
                                         consecutive_failures=0, new_detections=0, poll_interval_seconds=interval_seconds,
@@ -119,10 +118,10 @@ def refresh_once(out_dir: Path, window_days: int, use_landcover: bool = True, in
                 from src.ml import live as ml_live
                 store.register_model(dsn.replace("postgresql+psycopg2://", "postgresql://"), ml_live.model_path().with_name("metrics.json"))
                 _raise_alerts(dsn.replace("postgresql+psycopg2://", "postgresql://"), result, out_dir)
-            except Exception as exc:  # noqa: BLE001 - snapshot is still valid; report, do not hide
+            except Exception as exc:
                 logger.error("PostGIS persist failed: %s", exc)
                 store.write_status(out_dir, db_error=str(exc)[:300])
-        finished = datetime.now(timezone.utc)
+        finished = datetime.now(UTC)
         latest = merged.acq_datetime.max()
         published = fresh.attrs.get("published_at")
         status = store.write_status(
@@ -140,7 +139,7 @@ def refresh_once(out_dir: Path, window_days: int, use_landcover: bool = True, in
             store.write_status(out_dir, offline=st)
             logger.info("offline mode: external hosts reached %s, refused %s", st["allowed_external_seen"], st["blocked"])
         return status
-    except Exception as exc:  # noqa: BLE001
+    except Exception as exc:
         prev = store.read_status(out_dir)
         failures = int(prev.get("consecutive_failures", 0)) + 1
         store.write_status(out_dir, state="error", last_error=str(exc)[:500], consecutive_failures=failures)
@@ -168,12 +167,12 @@ def _attach_imagery(result, out_dir: Path) -> None:
     if os.getenv("THERMAL_IMAGERY", "true").lower() not in ("1", "true", "yes") or result.sources.empty:
         return
     try:
-        from src.imagery import core, enrich
+        from src.imagery import enrich
         priority = []
         try:                                  # sources that raise an alert get their imagery first
             from src.alerts import rules as alert_rules
             priority = [a.source_id for a in alert_rules.evaluate(result.sources)]
-        except Exception:  # noqa: BLE001
+        except Exception:
             pass
         cache_dir = env_path("THERMAL_IMAGERY_DIR", str(out_dir.parent / "imagery"))
         result.sources, stats = enrich.enrich_sources(
@@ -181,7 +180,7 @@ def _attach_imagery(result, out_dir: Path) -> None:
             budget_seconds=float(os.getenv("THERMAL_IMAGERY_BUDGET_SECONDS", "240")), priority_ids=priority)
         result.summary["imagery"] = stats
         logger.info("imagery: %s", stats)
-    except Exception as exc:  # noqa: BLE001 - never lose a cycle over evidence
+    except Exception as exc:
         logger.warning("imagery enrichment skipped: %s", exc)
 
 
@@ -191,15 +190,15 @@ def _maybe_refresh_baseline(dsn: str, out_dir: Path, every_hours: float = 24.0) 
     try:
         status = store.read_status(out_dir)
         last = status.get("baseline_refreshed_at")
-        due = last is None or (datetime.now(timezone.utc) - pd.Timestamp(last).to_pydatetime()).total_seconds() > every_hours * 3600
+        due = last is None or (datetime.now(UTC) - pd.Timestamp(last).to_pydatetime()).total_seconds() > every_hours * 3600
         if due:
             info = baseline_mod.refresh_postgis(dsn)
-            store.write_status(out_dir, baseline_refreshed_at=datetime.now(timezone.utc), baseline_geo_assigned=info["geo_assigned"])
+            store.write_status(out_dir, baseline_refreshed_at=datetime.now(UTC), baseline_geo_assigned=info["geo_assigned"])
             logger.info("baseline view refreshed (%d new detections assigned)", info["geo_assigned"])
         else:
             with __import__("psycopg2").connect(dsn) as conn, conn.cursor() as cur:
                 cur.execute("SELECT assign_thermal_geo()")
-    except Exception as exc:  # noqa: BLE001 - the baseline is context, never a reason to lose a cycle
+    except Exception as exc:
         logger.warning("baseline refresh skipped: %s", exc)
 
 
@@ -224,7 +223,7 @@ def main(argv: list[str] | None = None) -> int:
     if args.command == "refresh":
         try:
             refresh_once(out, args.window_days, not args.no_landcover, args.interval, force=True)
-        except Exception:  # noqa: BLE001
+        except Exception:
             return 1
         return 0
 
@@ -239,7 +238,7 @@ def main(argv: list[str] | None = None) -> int:
         try:
             refresh_once(out, args.window_days, not args.no_landcover, args.interval)
             failures, wait = 0, args.interval
-        except Exception:  # noqa: BLE001
+        except Exception:
             failures += 1
             wait = min(args.interval * 2 ** min(failures, 4), 3600) * (0.5 + random.random() / 2)
         stop.wait(wait)

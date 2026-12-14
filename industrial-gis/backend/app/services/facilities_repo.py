@@ -156,13 +156,14 @@ class PostgisBackend:
 
     def available(self) -> bool:
         from sqlalchemy import text
+
         from backend.app.db import get_engine
         try:
             with get_engine().connect() as c:
                 return bool(c.execute(text(
                     "SELECT to_regclass('public.facilities') IS NOT NULL "
                     "AND EXISTS (SELECT 1 FROM facilities)")).scalar())
-        except Exception:  # noqa: BLE001 - no database / no table: caller falls back to files
+        except Exception:
             return False
 
     @staticmethod
@@ -177,6 +178,7 @@ class PostgisBackend:
 
     def query(self, f: Filters) -> dict[str, Any]:
         from sqlalchemy import text
+
         from backend.app.db import get_engine
         cond, p = ["TRUE"], {"limit": f.limit}
         if f.bbox:
@@ -199,6 +201,7 @@ class PostgisBackend:
 
     def detail(self, facility_id: str) -> dict[str, Any] | None:
         from sqlalchemy import text
+
         from backend.app.db import get_engine
         with get_engine().connect() as c:
             r = c.execute(text(f"{self._SELECT}, ST_AsGeoJSON(footprint, 6) AS footprint_json "
@@ -220,7 +223,7 @@ def get_backend():
         return FileBackend()
     try:
         postgis = get_settings().data_mode == "postgis"
-    except Exception:  # noqa: BLE001 - misconfigured settings: stay on files
+    except Exception:
         postgis = False
     if mode == "postgis" or (postgis and PostgisBackend().available()):
         return PostgisBackend()

@@ -107,7 +107,7 @@ class EventHub:
                         payload["received_at_server"] = time.time()
                         if self._loop is not None:
                             self._loop.call_soon_threadsafe(self._publish, event, payload)
-            except Exception as exc:  # noqa: BLE001
+            except Exception as exc:
                 self.connected = False
                 logger.warning("LISTEN connection lost (%s); retrying in %.0fs", exc, backoff)
                 self._stop.wait(backoff)
@@ -117,7 +117,7 @@ class EventHub:
                 if conn is not None:
                     try:
                         conn.close()
-                    except Exception:  # noqa: BLE001
+                    except Exception:
                         pass
 
 

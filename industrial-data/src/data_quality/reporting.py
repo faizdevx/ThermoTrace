@@ -1,11 +1,11 @@
 from __future__ import annotations
 
+import json
 from collections import Counter
 from dataclasses import dataclass
 from datetime import UTC, datetime
 from pathlib import Path
 from typing import Any
-import json
 
 import geopandas as gpd
 import pandas as pd

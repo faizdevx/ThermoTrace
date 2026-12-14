@@ -4,12 +4,6 @@ Public API
 ----------
 from src.cleaning import normalize_facility_name, load_taxonomy, classify_industry_type
 """
-from src.cleaning.names import (
-    NormalizationResult,
-    extract_legal_suffix,
-    normalize_facility_name,
-    normalize_facility_name_with_details,
-)
 from src.cleaning.industry_taxonomy import (
     IndustryTaxonomy,
     TaxonomyCategory,
@@ -17,6 +11,12 @@ from src.cleaning.industry_taxonomy import (
     classify_osm_industrial_type,
     classify_series,
     load_taxonomy,
+)
+from src.cleaning.names import (
+    NormalizationResult,
+    extract_legal_suffix,
+    normalize_facility_name,
+    normalize_facility_name_with_details,
 )
 
 __all__ = [

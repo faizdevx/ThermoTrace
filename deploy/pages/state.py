@@ -19,7 +19,7 @@ from pathlib import Path
 import psycopg2
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
-from demo_bundle import TABLES  # noqa: E402  (same tables, queries and load order as the VM bundle)
+from demo_bundle import TABLES
 
 STATIC = {"states", "districts", "india_boundary", "facilities", "facility_sources"}
 LIVE_FILES = ["status.json", "landcover_cache.json", "detections_history.csv", "india_adm0.geojson", "india_adm1.geojson"]

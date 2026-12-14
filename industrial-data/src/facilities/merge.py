@@ -17,7 +17,6 @@ import numpy as np
 import pandas as pd
 from shapely import wkt as shapely_wkt
 from sklearn.neighbors import BallTree
-
 from src.thermal.sites import KINDS
 
 from .sources import MAX_RADIUS_M, SOURCES
@@ -52,7 +51,7 @@ def _largest_footprint(values) -> str | None:
         if isinstance(v, str) and v:
             try:
                 area = shapely_wkt.loads(v).area
-            except Exception:  # noqa: BLE001 - a broken polygon is skipped, never fatal
+            except Exception:
                 continue
             if area > best_area:
                 best, best_area = v, area

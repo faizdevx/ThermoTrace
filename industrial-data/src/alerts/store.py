@@ -10,7 +10,7 @@ import json
 import logging
 import math
 import os
-from datetime import datetime, timedelta, timezone
+from datetime import UTC, datetime, timedelta
 from typing import Callable
 
 import pandas as pd
@@ -80,7 +80,7 @@ def process_cycle(conn, sources: pd.DataFrame, now: datetime | None = None, send
                   cfg: dict | None = None) -> dict:
     """Create / refresh alerts for this cycle's sources and deliver the new ones. Returns counters."""
     cfg = cfg or rules.settings()
-    now = now or datetime.now(timezone.utc)
+    now = now or datetime.now(UTC)
     stats = {"candidates": 0, "created": 0, "deduplicated": 0, "delivered": 0, "failed": 0, "deferred": 0,
              "channels": notify.configured()}
     vetoed: list[str] = []
@@ -123,7 +123,7 @@ def process_cycle(conn, sources: pd.DataFrame, now: datetime | None = None, send
 
 def deliver_pending(conn, now: datetime | None = None, send: Callable = notify.send, max_age_hours: float = 24.0) -> dict:
     """Send every recent alert to each configured channel that has not acknowledged it yet (also retries failures)."""
-    now = now or datetime.now(timezone.utc)
+    now = now or datetime.now(UTC)
     channels = notify.configured()
     out = {"delivered": 0, "failed": 0}
     if not channels:

@@ -13,15 +13,13 @@ from __future__ import annotations
 import hashlib
 import json
 import logging
-import os
 import subprocess
-from datetime import date, datetime, timedelta, timezone
+from datetime import UTC, date, datetime, timedelta
 from pathlib import Path
 
 import numpy as np
 import pandas as pd
 from sklearn.neighbors import BallTree
-
 from src.thermal import baseline as bl
 from src.thermal import landcover
 from src.thermal.sites import EARTH_R, SiteIndex
@@ -47,7 +45,7 @@ def sha256_of(path: Path) -> str:
 def git_commit() -> str | None:
     try:
         return subprocess.run(["git", "rev-parse", "--short", "HEAD"], capture_output=True, text=True, timeout=10).stdout.strip() or None
-    except Exception:  # noqa: BLE001
+    except Exception:
         return None
 
 
@@ -285,7 +283,7 @@ def build(archive_dirs: list[Path], facilities_geojson: Path, incidents_csv: Pat
 
     lab["unit_type"] = "cell_window"
     lab["source_id"] = None
-    lab["label_source"] = RULE_TEXT = lab.label.map(lambda c: f"{R.RULES[c]['label_source']}@{R.RULE_VERSION}")
+    lab["label_source"] = lab.label.map(lambda c: f"{R.RULES[c]['label_source']}@{R.RULE_VERSION}")
     lab["labelled_by"] = f"rules:{R.RULE_VERSION}"
     lab["rule_version"] = R.RULE_VERSION
     lab["evidence_url"] = [evidence_url(r.label, r.authoritative_facility_sources) for r in lab.itertuples()]
@@ -339,7 +337,7 @@ def build(archive_dirs: list[Path], facilities_geojson: Path, incidents_csv: Pat
 
     counts = lab.groupby(["label", "split"]).size().unstack(fill_value=0)
     manifest = {
-        "rule_version": R.RULE_VERSION, "created_at": datetime.now(timezone.utc).isoformat(timespec="seconds"),
+        "rule_version": R.RULE_VERSION, "created_at": datetime.now(UTC).isoformat(timespec="seconds"),
         "git_commit": git_commit(), "seed": seed,
         "unit": f"1 km EPSG:6933 cell x {R.WINDOW_DAYS}-day window with >= 1 non-low-confidence VIIRS detection; windows start "
                 f"{R.FIRST_WINDOW} (both satellites in the archive)",

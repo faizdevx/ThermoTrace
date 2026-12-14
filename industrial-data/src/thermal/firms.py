@@ -15,8 +15,8 @@ import hashlib
 import io
 import logging
 import os
-from email.utils import parsedate_to_datetime
 from dataclasses import dataclass
+from email.utils import parsedate_to_datetime
 
 import pandas as pd
 import requests

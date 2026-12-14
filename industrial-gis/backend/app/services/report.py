@@ -12,7 +12,7 @@ import math
 import os
 import tempfile
 import urllib.request
-from datetime import datetime, timezone
+from datetime import UTC, datetime
 from pathlib import Path
 from typing import Any
 
@@ -22,7 +22,14 @@ from reportlab.lib.pagesizes import A4
 from reportlab.lib.styles import ParagraphStyle, getSampleStyleSheet
 from reportlab.lib.units import mm
 from reportlab.platypus import Image as RLImage
-from reportlab.platypus import KeepTogether, Paragraph, SimpleDocTemplate, Spacer, Table, TableStyle
+from reportlab.platypus import (
+    KeepTogether,
+    Paragraph,
+    SimpleDocTemplate,
+    Spacer,
+    Table,
+    TableStyle,
+)
 
 TILE_URL = os.getenv("REPORT_TILE_URL") or "https://tile.openstreetmap.org/{z}/{x}/{y}.png"
 TILE_CACHE = Path(os.getenv("REPORT_TILE_CACHE", Path(tempfile.gettempdir()) / "thermotrace-tiles"))
@@ -57,7 +64,7 @@ def _tile(z: int, x: int, y: int, fetch=None) -> Image.Image:
 
 
 def _http(url: str) -> bytes:
-    with urllib.request.urlopen(urllib.request.Request(url, headers={"User-Agent": UA}), timeout=8) as r:  # noqa: S310
+    with urllib.request.urlopen(urllib.request.Request(url, headers={"User-Agent": UA}), timeout=8) as r:
         return r.read()
 
 
@@ -105,7 +112,7 @@ def basemap_pmtiles(lat: float, lon: float, zoom: int, size: int = 640, path: st
             for ty in range(y0, y1 + 1):
                 try:
                     tile = _read_pmtiles_tile(reader, dz, tx, ty)
-                except Exception:  # noqa: BLE001
+                except Exception:
                     continue
                 if not tile:
                     continue
@@ -201,7 +208,7 @@ def basemap(lat: float, lon: float, zoom: int, size: int = 640, fetch=None) -> I
             try:
                 canvas.paste(_tile(zoom, x0 + i, y0 + j, fetch), (i * 256, j * 256))
                 got += 1
-            except Exception:  # noqa: BLE001 - one missing tile leaves a grey square
+            except Exception:
                 continue
     if got == 0:
         return basemap_pmtiles(lat, lon, zoom, size)   # tile server unreachable: fall back to the local vector basemap when there is one
@@ -226,7 +233,7 @@ def _data_uri_image(uri: str | None) -> io.BytesIO | None:
         return None
     try:
         return io.BytesIO(base64.b64decode(uri.split(",", 1)[1]))
-    except Exception:  # noqa: BLE001
+    except Exception:
         return None
 
 
@@ -242,7 +249,7 @@ def _when(v: Any) -> str:
     if not v:
         return "n/a"
     try:
-        return datetime.fromisoformat(str(v)).astimezone(timezone.utc).strftime("%Y-%m-%d %H:%M UTC")
+        return datetime.fromisoformat(str(v)).astimezone(UTC).strftime("%Y-%m-%d %H:%M UTC")
     except ValueError:
         return str(v)
 
@@ -343,7 +350,7 @@ def build_pdf(alert: dict[str, Any], imagery: dict[str, Any] | None, fetch=None,
     for d in alert.get("decisions") or []:
         story.append(Paragraph(f"<b>Analyst decision</b> ({_when(d['decided_at'])}): {d['decision']}" + (_t(f" - {d['note']}") if d.get("note") else ""), body))
 
-    stamp = (now or datetime.now(timezone.utc)).strftime("%Y-%m-%d %H:%M UTC")
+    stamp = (now or datetime.now(UTC)).strftime("%Y-%m-%d %H:%M UTC")
     story += [Spacer(1, 8), KeepTogether([Paragraph(
         f"Generated {stamp} by ThermoTrace. A thermal detection is evidence that a place was hot at that time, not a confirmed fire; the class and the alert come from "
         "heuristic rules and a model trained on rule-derived labels (see docs/EVALUATION.md). Verify with imagery and ground reports before acting. "

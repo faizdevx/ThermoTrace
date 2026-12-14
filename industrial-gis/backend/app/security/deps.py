@@ -40,7 +40,7 @@ def require(min_role: str):
         if rank(u["role"]) < rank(min_role):
             try:
                 audit_event(request, "access.denied", request.url.path, {"needs": min_role, "method": request.method})
-            except Exception:  # noqa: BLE001
+            except Exception:
                 logger.exception("could not audit a denied request")
             raise HTTPException(status_code=403, detail=f"This needs the {min_role} role.")
         return u

@@ -111,7 +111,7 @@ def analyse(
     if with_states:
         try:
             src["state"] = assign_state(src, cache_dir)
-        except Exception as exc:  # noqa: BLE001 - boundary download is best effort
+        except Exception as exc:
             logger.warning("state assignment skipped: %s", exc)
             src["state"] = None
     src["source_id"] = stable_ids(src)

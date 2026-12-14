@@ -17,7 +17,7 @@ hours old - that is why ``update_cadence`` and ``data_age_seconds`` are always r
 """
 from __future__ import annotations
 
-from datetime import datetime, timezone
+from datetime import UTC, datetime
 from typing import Any
 
 SYNCING_STALE_AFTER_SECONDS = 15 * 60
@@ -33,7 +33,7 @@ def _iso(ts: datetime | None) -> str | None:
 
 
 def derive_source(row: dict[str, Any], now: datetime | None = None) -> dict[str, Any]:
-    now = now or datetime.now(timezone.utc)
+    now = now or datetime.now(UTC)
     poll = int(row.get("poll_interval_seconds") or 300)
     target = row.get("freshness_target_seconds")
     cursor = row.get("cursor") or {}

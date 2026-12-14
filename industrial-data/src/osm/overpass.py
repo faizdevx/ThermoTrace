@@ -4,14 +4,12 @@ from dataclasses import dataclass
 from typing import Any
 
 import geopandas as gpd
-import pandas as pd
 import requests
 from requests.adapters import HTTPAdapter
-from shapely.geometry import LineString, MultiPolygon, Point, Polygon
+from shapely.geometry import LineString, Point, Polygon
 from shapely.ops import polygonize, unary_union
-from urllib3.util.retry import Retry
-
 from src.osm.tags import tag_filters_from_config
+from urllib3.util.retry import Retry
 
 try:
     from shapely import make_valid

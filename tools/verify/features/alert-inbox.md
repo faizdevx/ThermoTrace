@@ -18,7 +18,7 @@ Click the red Alerts (N open) button in the top bar.
 `steps/alert-inbox.json`: opens the inbox, the first open alert and Show on map. Proof: the source panel opens with the model's second opinion and the news section.
 
 ```bash
-python .claude/skills/verify-thermotrace/scripts/drive.py run --url http://127.0.0.1:4310/ --steps .claude/skills/verify-thermotrace/features/steps/alert-inbox.json --out .verify/evidence/alert-inbox-$(date +%Y%m%d-%H%M%S)
+python tools/verify/scripts/drive.py run --url http://127.0.0.1:4310/ --steps tools/verify/features/steps/alert-inbox.json --out .verify/evidence/alert-inbox-$(date +%Y%m%d-%H%M%S)
 ```
 
 ## Gotchas

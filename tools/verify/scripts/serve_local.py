@@ -21,7 +21,7 @@ import threading
 import urllib.request
 from pathlib import Path
 
-ROOT = Path(__file__).resolve().parents[4]            # repository root (.claude/skills/verify-thermotrace/scripts/..)
+ROOT = Path(__file__).resolve().parents[3]            # repository root (tools/verify/scripts/../..)
 FRONTEND = ROOT / "industrial-gis" / "frontend"
 NEWS_URL = "https://thermotrace-news.faisalariflko.workers.dev"
 # what deploy/pages/crawl.py publishes and the app reads (industrial-gis/frontend/src/services/staticApi.ts)

@@ -1,9 +1,4 @@
----
-name: verify-thermotrace
-description: Prove ThermoTrace's public web app works the way a user drives it - map, thermal filters, alert inbox, source panel with news search, facility search, dashboard, 3D globe - by building this checkout's static site, serving it with the live data and driving it in a headless Edge/Chrome with screenshots and a JSON report. Use after changing industrial-gis/frontend, deploy/pages or news-worker, or to check the live site at https://faizdevx.github.io/ThermoTrace/.
----
-
-# Verify ThermoTrace
+# Verify ThermoTrace (browser checks)
 
 ThermoTrace's main surface is a web app (React + Leaflet + MapLibre, `industrial-gis/frontend`). Its public form is a
 static site: the app built with `VITE_STATIC_DATA=1` reading JSON files that `.github/workflows/pages.yml` publishes to
@@ -18,7 +13,7 @@ NASA imagery, news). All commands run from the repository root.
 ## Launch
 
 ```bash
-python .claude/skills/verify-thermotrace/scripts/serve_local.py --port 4310
+python tools/verify/scripts/serve_local.py --port 4310
 ```
 
 Run it in the background (it serves in the foreground). It runs `npm ci` if needed, builds the static site into
@@ -32,7 +27,7 @@ on a free port with a throwaway profile, so runs never share a browser.
 ## Doctor
 
 ```bash
-python .claude/skills/verify-thermotrace/scripts/drive.py doctor --url http://127.0.0.1:4310/
+python tools/verify/scripts/drive.py doctor --url http://127.0.0.1:4310/
 ```
 
 Read-only. Checks the page, the thermal snapshot and the alerts file. All `ok` lines mean the instance is worth driving.
@@ -42,8 +37,8 @@ the last published build, not this checkout).
 ## Drive
 
 ```bash
-python .claude/skills/verify-thermotrace/scripts/drive.py run --url http://127.0.0.1:4310/ \
-  --steps .claude/skills/verify-thermotrace/features/steps/alert-inbox.json \
+python tools/verify/scripts/drive.py run --url http://127.0.0.1:4310/ \
+  --steps tools/verify/features/steps/alert-inbox.json \
   --out .verify/evidence/alert-inbox-$(date +%Y%m%d-%H%M%S)
 ```
 

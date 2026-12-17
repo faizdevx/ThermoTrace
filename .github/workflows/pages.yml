@@ -90,7 +90,7 @@ jobs:
           cp -r ../../site-data ../../site/data
           touch ../../site/.nojekyll
 
-      # the built site with its data, driven in headless Chrome like a user (.claude/skills/verify-thermotrace): a broken
+      # the built site with its data, driven in headless Chrome like a user (tools/verify): a broken
       # publish fails here and never reaches GitHub Pages
       - name: Smoke test the built site
         env: { CI: "1", REPO_NAME: "${{ github.event.repository.name }}" }
@@ -99,9 +99,9 @@ jobs:
           mkdir -p smoke && ln -s "$GITHUB_WORKSPACE/site" "smoke/$REPO_NAME"
           (cd smoke && python -m http.server 4310 --bind 127.0.0.1 > /dev/null 2>&1 &)
           for i in $(seq 1 20); do curl -fs "http://127.0.0.1:4310/$REPO_NAME/" > /dev/null && break; sleep 1; done
-          python .claude/skills/verify-thermotrace/scripts/drive.py doctor --url "http://127.0.0.1:4310/$REPO_NAME/"
-          python .claude/skills/verify-thermotrace/scripts/drive.py run --url "http://127.0.0.1:4310/$REPO_NAME/" \
-            --steps .claude/skills/verify-thermotrace/features/steps/smoke.json --out smoke-evidence
+          python tools/verify/scripts/drive.py doctor --url "http://127.0.0.1:4310/$REPO_NAME/"
+          python tools/verify/scripts/drive.py run --url "http://127.0.0.1:4310/$REPO_NAME/" \
+            --steps tools/verify/features/steps/smoke.json --out smoke-evidence
       - if: failure()
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
         with: { name: smoke-evidence, path: smoke-evidence, retention-days: 7 }

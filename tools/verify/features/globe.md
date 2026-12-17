@@ -17,7 +17,7 @@ Click 3D Globe in the top bar.
 `steps/globe.json`: opens the tab and waits for the legend. Proof: a non-empty canvas in the screenshot and the legend's source count.
 
 ```bash
-python .claude/skills/verify-thermotrace/scripts/drive.py run --url http://127.0.0.1:4310/ --steps .claude/skills/verify-thermotrace/features/steps/globe.json --out .verify/evidence/globe-$(date +%Y%m%d-%H%M%S)
+python tools/verify/scripts/drive.py run --url http://127.0.0.1:4310/ --steps tools/verify/features/steps/globe.json --out .verify/evidence/globe-$(date +%Y%m%d-%H%M%S)
 ```
 
 ## Gotchas

@@ -16,7 +16,7 @@ Click the search box (or press `/`), type at least two letters.
 `steps/facility-search.json`: types `refinery`, presses Enter. Proof: suggestions listed, the box keeps a visible focus ring, and a source panel opens when the picked refinery has live heat.
 
 ```bash
-python .claude/skills/verify-thermotrace/scripts/drive.py run --url http://127.0.0.1:4310/ --steps .claude/skills/verify-thermotrace/features/steps/facility-search.json --out .verify/evidence/facility-search-$(date +%Y%m%d-%H%M%S)
+python tools/verify/scripts/drive.py run --url http://127.0.0.1:4310/ --steps tools/verify/features/steps/facility-search.json --out .verify/evidence/facility-search-$(date +%Y%m%d-%H%M%S)
 ```
 
 ## Gotchas

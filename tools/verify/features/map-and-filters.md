@@ -19,7 +19,7 @@ Open the site. The map and cards appear; the Thermal sources panel is open at th
 `steps/map-and-filters.json`: reads the cards, switches to the last 24 h and a 20 MW minimum. Proof: the cards and the panel's source count change, screenshot shows fewer dots.
 
 ```bash
-python .claude/skills/verify-thermotrace/scripts/drive.py run --url http://127.0.0.1:4310/ --steps .claude/skills/verify-thermotrace/features/steps/map-and-filters.json --out .verify/evidence/map-and-filters-$(date +%Y%m%d-%H%M%S)
+python tools/verify/scripts/drive.py run --url http://127.0.0.1:4310/ --steps tools/verify/features/steps/map-and-filters.json --out .verify/evidence/map-and-filters-$(date +%Y%m%d-%H%M%S)
 ```
 
 ## Gotchas

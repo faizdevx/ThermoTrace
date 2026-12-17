@@ -17,7 +17,7 @@ Click Dashboard in the top bar.
 `steps/dashboard.json`: opens the tab. Proof: the cards render with numbers and the screenshot shows the charts.
 
 ```bash
-python .claude/skills/verify-thermotrace/scripts/drive.py run --url http://127.0.0.1:4310/ --steps .claude/skills/verify-thermotrace/features/steps/dashboard.json --out .verify/evidence/dashboard-$(date +%Y%m%d-%H%M%S)
+python tools/verify/scripts/drive.py run --url http://127.0.0.1:4310/ --steps tools/verify/features/steps/dashboard.json --out .verify/evidence/dashboard-$(date +%Y%m%d-%H%M%S)
 ```
 
 ## Gotchas

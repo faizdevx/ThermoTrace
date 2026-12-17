@@ -17,7 +17,7 @@ Open an alert and click Show on map, or pick a facility with live heat in the se
 `steps/source-panel-news.json`: opens a source through the inbox and runs the news search. Proof: the panel lists headlines with where they matched, or says no news within 40 km, and names the places it searched.
 
 ```bash
-python .claude/skills/verify-thermotrace/scripts/drive.py run --url http://127.0.0.1:4310/ --steps .claude/skills/verify-thermotrace/features/steps/source-panel-news.json --out .verify/evidence/source-panel-news-$(date +%Y%m%d-%H%M%S)
+python tools/verify/scripts/drive.py run --url http://127.0.0.1:4310/ --steps tools/verify/features/steps/source-panel-news.json --out .verify/evidence/source-panel-news-$(date +%Y%m%d-%H%M%S)
 ```
 
 ## Gotchas

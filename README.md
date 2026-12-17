@@ -534,7 +534,7 @@ There is no server. A GitHub Actions job (`.github/workflows/pages.yml`) does th
 3. saves the updated state back to `pages-state`;
 4. asks the real API for every view, searches the news for open alerts, saves the answers as JSON files and publishes them with the app on GitHub Pages.
 
-Before deploying, the job opens the built site in headless Chrome and walks the map, one source panel and the dashboard (`.claude/skills/verify-thermotrace`, `features/steps/smoke.json`); a broken build fails there and never reaches the site. The job that installs packages runs with a read-only token; saving the state and deploying the site are separate jobs (see `docs/SECURITY.md`).
+Before deploying, the job opens the built site in headless Chrome and walks the map, one source panel and the dashboard (`tools/verify`, `features/steps/smoke.json`); a broken build fails there and never reaches the site. The job that installs packages runs with a read-only token; saving the state and deploying the site are separate jobs (see `docs/SECURITY.md`).
 
 An open page reloads the data every 5 minutes; reloading the page shows the newest run at once. NASA publishes detections about 3 hours after the satellite pass, so a fire appears on the site roughly 3-4 hours after it was seen from space. If FIRMS is unreachable, the site keeps the last data and the age badge says how old it is.
 

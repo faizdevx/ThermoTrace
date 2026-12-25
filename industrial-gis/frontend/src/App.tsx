@@ -644,17 +644,18 @@ export default function App() {
             <div style={{ display: narrow && !layersOpen ? 'none' : undefined }}>
             <label style={{ display: 'flex', gap: 6, alignItems: 'center', cursor: 'pointer' }}
               title="Merged OSM + WRI + Global Energy Monitor + VIIRS Nightfire facilities (blue = confirmed by 2+ sources)">
-              <input id="toggle-facilities" type="checkbox" checked={showFacilities} onChange={e => setShowFacilities(e.target.checked)} /> Facilities ({facilities?.meta.total ?? 0})
+              <input id="toggle-facilities" type="checkbox" checked={showFacilities} onChange={e => setShowFacilities(e.target.checked)} /> Industrial sites ({(facilities?.meta.total ?? 0).toLocaleString()})
             </label>
             {showFacilities && facilities?.meta.sources.length ? (
               <p style={{ fontSize: 12, color: 'var(--tt-text-muted)', margin: '2px 0 4px', maxWidth: 200, lineHeight: 1.35 }}>
                 {facilities.meta.sources.map(s => s.attribution).join('; ')}
               </p>
             ) : null}
-            <label style={{ display: 'flex', gap: 6, alignItems: 'center', cursor: 'pointer' }}
+            {/* the OSM pilot extract is not published to the static site, so its toggle would only open an empty view */}
+            {!STATIC_DATA && <label style={{ display: 'flex', gap: 6, alignItems: 'center', cursor: 'pointer' }}
               title="OpenStreetMap industrial sites (North-East pilot extract, not national coverage)">
-              <input id="toggle-sites" type="checkbox" checked={showSites} onChange={e => setShowSites(e.target.checked)} /> Industrial sites (OSM pilot)
-            </label>
+              <input id="toggle-sites" type="checkbox" checked={showSites} onChange={e => setShowSites(e.target.checked)} /> OSM pilot sites (North-East)
+            </label>}
             <p style={{ fontSize: 12, fontWeight: 700, textTransform: 'uppercase', letterSpacing: '0.1em', color: 'var(--tt-text-muted)', margin: '6px 0 4px' }}>Boundaries</p>
             <label style={{ display: 'flex', gap: 6, alignItems: 'center', cursor: 'pointer' }}>
               <input id="toggle-states" type="checkbox" checked={showStates} onChange={e => setShowStates(e.target.checked)} /> States

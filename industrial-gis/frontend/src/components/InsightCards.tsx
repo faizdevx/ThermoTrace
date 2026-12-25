@@ -22,7 +22,8 @@ function useOnce<T>(load: (signal: AbortSignal) => Promise<T>): { data: T | null
 }
 
 function SourceLine({ s, onOpen, detail }: { s: DigestSource; onOpen?: (id: string) => void; detail: string }) {
-  const where = s.site_name ? `${s.site_name}${siteTypeLabel(s.site_kind) ? ` (${siteTypeLabel(s.site_kind)})` : ''}` : 'Unmapped location';
+  const type = siteTypeLabel(s.site_kind);
+  const where = s.site_name ? `${s.site_name}${type ? ` (${type})` : ''}` : type ? `Unnamed ${type.toLowerCase()}` : 'Unmapped location';
   return (
     <li style={{ margin: '3px 0' }}>
       <button onClick={() => onOpen?.(s.source_id)} disabled={!onOpen}

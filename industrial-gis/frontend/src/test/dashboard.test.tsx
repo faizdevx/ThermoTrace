@@ -24,7 +24,8 @@ const digest = {
   available: true, date: '2026-10-16', window_hours: 24, headline: '1 new possible industrial or mine fire; 0 facilities running far above normal.',
   new_fires: [{ source_id: 'ts-1', label: 'Mine or coal-seam fire', site_name: 'Jharia colliery', site_kind: 'mining_quarry', state: 'Jharkhand',
     frp_max: 45, frp_z: null, alert_level: 'high' as const, first_seen: '2026-10-16T02:00:00Z', lat: 23.7, lon: 86.4 }],
-  new_fires_total: 1, running_hot: [], running_hot_total: 0, new_alerts: 1, open_alerts: 2, hotter_states: [],
+  new_fires_total: 1, running_hot: [{ source_id: 'ts-2', label: 'x', site_name: null, site_kind: 'gas_flare', state: 'Assam',
+    frp_max: 30, frp_z: 7.6, alert_level: null, first_seen: null, lat: 27, lon: 95 }], running_hot_total: 1, new_alerts: 1, open_alerts: 2, hotter_states: [],
 };
 const status = { available: true, summary: { state_change: { days: 7, month: 10, states: [
   { state: 'Kerala', observed: 58, expected: 24.4, ratio: 2.38 }, { state: 'Punjab', observed: 9, expected: 50, ratio: 0.18 }] } } };
@@ -84,6 +85,7 @@ describe('Dashboard', () => {
     expect((await screen.findByTestId('digest-card')).textContent).toMatch(/1 new possible industrial or mine fire/);
     screen.getByRole('button', { name: 'Jharia colliery (Mine or quarry)' }).click();
     expect(onOpenSource).toHaveBeenCalledWith('ts-1');
+    expect(screen.getByRole('button', { name: 'Unnamed gas flare' })).toBeTruthy();
     expect((await screen.findByText(/2\.4× hotter/))).toBeTruthy();
     expect(screen.getByText(/0\.2× quieter/)).toBeTruthy();
     const v = await screen.findByTestId('validation-card');

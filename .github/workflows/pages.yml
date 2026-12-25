@@ -123,6 +123,8 @@ jobs:
         with: { name: pages-state, path: new }
       - name: Push the new state (one commit, no history)
         run: |
+          # refuse a state that arrived cut short: one bad push breaks every later run
+          (cd new && test -s thermal_sources.csv.gz && find . -name '*.gz' -exec gzip -t {} +)
           cd state
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"

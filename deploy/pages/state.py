@@ -29,6 +29,15 @@ def _connect():
     return psycopg2.connect(os.environ["DATABASE_URL"].replace("postgresql+psycopg2://", "postgresql://"))
 
 
+def _unzip(f: Path) -> bytes | None:
+    """A file cut short in transit is dropped, not fatal: the next cycle rebuilds what it held."""
+    try:
+        return gzip.decompress(f.read_bytes())
+    except (EOFError, OSError) as e:
+        print("corrupt, skipped", f.name, e)
+        return None
+
+
 def load(state: Path, live: Path) -> None:
     with _connect() as conn, conn.cursor() as cur:
         cur.execute("TRUNCATE " + ", ".join(t for t, _ in TABLES) + " CASCADE")
@@ -37,7 +46,9 @@ def load(state: Path, live: Path) -> None:
             if not f.exists():
                 print("skip", table)
                 continue
-            raw = gzip.decompress(f.read_bytes())
+            raw = _unzip(f)
+            if raw is None:
+                continue
             cols = raw.split(b"\n", 1)[0].decode().strip()
             cur.copy_expert(f"COPY {table} ({cols}) FROM STDIN WITH (FORMAT csv, HEADER)", io.BytesIO(raw))
             print("loaded", table)
@@ -53,8 +64,8 @@ def load(state: Path, live: Path) -> None:
     live.mkdir(parents=True, exist_ok=True)
     for name in LIVE_FILES:
         f = state / "live" / f"{name}.gz"
-        if f.exists():
-            (live / name).write_bytes(gzip.decompress(f.read_bytes()))
+        if f.exists() and (raw := _unzip(f)) is not None:
+            (live / name).write_bytes(raw)
     baseline = state / "baseline" / "thermal_baseline.parquet"
     target = Path(os.getenv("THERMAL_BASELINE_DIR", "data/baseline"))
     if baseline.exists():

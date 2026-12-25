@@ -82,8 +82,8 @@ describe('Dashboard', () => {
   it('shows the daily digest, the change against last year and the reliability checks', async () => {
     const onOpenSource = vi.fn();
     render(<Dashboard onOpenSource={onOpenSource} />);
-    expect((await screen.findByTestId('digest-card')).textContent).toMatch(/1 new possible industrial or mine fire/);
-    screen.getByRole('button', { name: 'Jharia colliery (Mine or quarry)' }).click();
+    expect(await screen.findByText(/1 new possible industrial or mine fire/)).toBeTruthy();       // waits for the data, not the card shell
+    (await screen.findByRole('button', { name: 'Jharia colliery (Mine or quarry)' })).click();
     expect(onOpenSource).toHaveBeenCalledWith('ts-1');
     expect(screen.getByRole('button', { name: 'Unnamed gas flare' })).toBeTruthy();
     expect((await screen.findByText(/2\.4× hotter/))).toBeTruthy();

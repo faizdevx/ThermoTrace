@@ -20,7 +20,25 @@ const data: DashboardData = {
     caveat: 'Labels are rule-derived.' },
 };
 
-vi.mock('@/services/api', () => ({ fetchDashboard: () => Promise.resolve(data) }));
+const digest = {
+  available: true, date: '2026-10-16', window_hours: 24, headline: '1 new possible industrial or mine fire; 0 facilities running far above normal.',
+  new_fires: [{ source_id: 'ts-1', label: 'Mine or coal-seam fire', site_name: 'Jharia colliery', site_kind: 'mining_quarry', state: 'Jharkhand',
+    frp_max: 45, frp_z: null, alert_level: 'high' as const, first_seen: '2026-10-16T02:00:00Z', lat: 23.7, lon: 86.4 }],
+  new_fires_total: 1, running_hot: [], running_hot_total: 0, new_alerts: 1, open_alerts: 2, hotter_states: [],
+};
+const status = { available: true, summary: { state_change: { days: 7, month: 10, states: [
+  { state: 'Kerala', observed: 58, expected: 24.4, ratio: 2.38 }, { state: 'Punjab', observed: 9, expected: 50, ratio: 0.18 }] } } };
+const validation = {
+  available: true, sources: 3000, rule_model_agreement: { compared: 2000, agree: 1900, share: 0.95, per_class: {} },
+  baseline_coverage: { with_history: 1200, share: 0.4 }, analyst: { decided: 0, confirmed: 0, precision: null },
+  evaluation: { model_version: 'x', test_rows: 1021, test_from: '2026-04-01', rules: null, model: null,
+    blind: { macro_f1: 0.633, accuracy: 0.77 }, incidents: { documented: 34, with_detection: 20 }, note: null },
+  news: { open_alerts: 5, searched: 5, at_facility: 1, nearby_only: 2, note: '' }, caveats: ['Labels are rule-derived.'],
+};
+vi.mock('@/services/api', () => ({
+  fetchDashboard: () => Promise.resolve(data), fetchDigest: () => Promise.resolve(digest),
+  fetchThermalStatus: () => Promise.resolve(status), fetchValidation: () => Promise.resolve(validation),
+}));
 afterEach(cleanup);
 
 describe('dashboard view-model', () => {
@@ -58,5 +76,20 @@ describe('Dashboard', () => {
     expect(screen.getByTestId('top-states').textContent).toMatch(/120 ind\./);
     expect(screen.getByTestId('model-card').textContent).toMatch(/0\.993/);
     expect(screen.getByText(/2 open in the inbox/)).toBeTruthy();
+  });
+
+  it('shows the daily digest, the change against last year and the reliability checks', async () => {
+    const onOpenSource = vi.fn();
+    render(<Dashboard onOpenSource={onOpenSource} />);
+    expect((await screen.findByTestId('digest-card')).textContent).toMatch(/1 new possible industrial or mine fire/);
+    screen.getByRole('button', { name: 'Jharia colliery (Mine or quarry)' }).click();
+    expect(onOpenSource).toHaveBeenCalledWith('ts-1');
+    expect((await screen.findByText(/2\.4× hotter/))).toBeTruthy();
+    expect(screen.getByText(/0\.2× quieter/)).toBeTruthy();
+    const v = await screen.findByTestId('validation-card');
+    await screen.findByText('95%');
+    expect(v.textContent).toMatch(/20\/34/);
+    expect(v.textContent).toMatch(/3\/5/);
+    expect(v.textContent).toMatch(/none yet/);
   });
 });

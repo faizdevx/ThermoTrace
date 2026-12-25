@@ -1,15 +1,16 @@
 import { useEffect, useState } from 'react';
 import { fetchDashboard } from '@/services/api';
 import { CLASS_ORDER, modelStory, severityLine, stackedMix } from '@/components/dashboardView';
+import { ChangeCard, DigestCard, ValidationCard } from '@/components/InsightCards';
 import type { DashboardData } from '@/types/industrial';
 
 const COLORS: Record<string, string> = {
   industrial_persistent: '#dc2626', industrial_fire_candidate: '#f97316', agricultural_burning: '#eab308',
-  vegetation_fire: '#16a34a', unmapped_persistent: '#7c3aed', other: '#64748b',
+  vegetation_fire: '#16a34a', unmapped_persistent: '#7c3aed', mining_coal_fire: '#92400e', other: '#64748b',
 };
 const LABELS: Record<string, string> = {
   industrial_persistent: 'Persistent industrial', industrial_fire_candidate: 'Possible industrial fire', agricultural_burning: 'Crop burning',
-  vegetation_fire: 'Forest / vegetation', unmapped_persistent: 'Persistent, unmapped', other: 'Other',
+  vegetation_fire: 'Forest / vegetation', unmapped_persistent: 'Persistent, unmapped', mining_coal_fire: 'Mine / coal-seam fire', other: 'Other',
 };
 
 const card: React.CSSProperties = { background: 'rgba(255,255,255,0.92)', borderRadius: 14, padding: '14px 16px', boxShadow: '0 1px 4px rgba(15,23,42,0.08)' };
@@ -93,7 +94,7 @@ function ModelCard({ m }: { m: NonNullable<DashboardData['model']> }) {
   );
 }
 
-export function Dashboard({ onOpenInbox }: { onOpenInbox?: () => void }) {
+export function Dashboard({ onOpenInbox, onOpenSource }: { onOpenInbox?: () => void; onOpenSource?: (id: string) => void }) {
   const [data, setData] = useState<DashboardData | null>(null);
   const [error, setError] = useState<string | null>(null);
   useEffect(() => {
@@ -107,7 +108,7 @@ export function Dashboard({ onOpenInbox }: { onOpenInbox?: () => void }) {
 
   if (error && !data) return <p role="alert" style={{ color: 'var(--tt-text-danger)' }}>Dashboard unavailable: {error}</p>;
   if (!data) return <p style={{ color: 'var(--tt-text-muted)' }}>Loading the dashboard…</p>;
-  const ind = (data.by_class.industrial_persistent ?? 0) + (data.by_class.industrial_fire_candidate ?? 0);
+  const ind = (data.by_class.industrial_persistent ?? 0) + (data.by_class.industrial_fire_candidate ?? 0) + (data.by_class.mining_coal_fire ?? 0);
   const crop = data.by_class.agricultural_burning ?? 0;
   return (
     <div data-testid="dashboard" style={{ display: 'grid', gap: 12 }}>
@@ -123,12 +124,19 @@ export function Dashboard({ onOpenInbox }: { onOpenInbox?: () => void }) {
         <Stat label="Newest detection" value={data.totals.newest_detection ? new Date(data.totals.newest_detection).toISOString().slice(0, 10) : 'n/a'} sub={`${data.totals.newest_detection ? new Date(data.totals.newest_detection).toISOString().slice(11, 16) + ' UTC · ' : ''}checked ${new Date(data.generated_at).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}`} />
       </div>
       <div style={{ display: 'grid', gap: 12, gridTemplateColumns: 'repeat(auto-fit, minmax(300px, 1fr))' }}>
+        <DigestCard onOpenSource={onOpenSource} />
+        <ChangeCard />
+      </div>
+      <div style={{ display: 'grid', gap: 12, gridTemplateColumns: 'repeat(auto-fit, minmax(300px, 1fr))' }}>
         <div style={card}><p style={h}>Class mix over time</p><ClassMix data={data} /></div>
         <div style={card}><p style={h}>Top states by thermal sources <span style={{ textTransform: 'none', letterSpacing: 0 }}>(red = industrial)</span></p><TopStates data={data} /></div>
       </div>
-      <div style={card}>
-        <p style={h}>Model</p>
-        {data.model ? <ModelCard m={data.model} /> : <p style={{ fontSize: 13, color: 'var(--tt-text-muted)' }}>No trained model registered.</p>}
+      <div style={{ display: 'grid', gap: 12, gridTemplateColumns: 'repeat(auto-fit, minmax(300px, 1fr))' }}>
+        <div style={card}>
+          <p style={h}>Model</p>
+          {data.model ? <ModelCard m={data.model} /> : <p style={{ fontSize: 13, color: 'var(--tt-text-muted)' }}>No trained model registered.</p>}
+        </div>
+        <ValidationCard />
       </div>
       {data.alerts.note && <p style={{ fontSize: 12, color: 'var(--tt-text-muted)' }}>{data.alerts.note}</p>}
     </div>

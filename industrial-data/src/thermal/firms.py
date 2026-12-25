@@ -26,7 +26,8 @@ logger = logging.getLogger(__name__)
 BASE = "https://firms.modaps.eosdis.nasa.gov"
 UA = "ThermoTrace-thermal/1.0 (+https://github.com/faizdevx/ThermoTrace)"
 
-# instrument label -> (public directory, file prefix, API source name)
+# instrument label -> (public directory, file prefix, API source name). S-NPP stays listed for archive replays only:
+# NASA stopped producing new Suomi NPP FIRMS data on 2 Nov 2026 (NOAA-20 and NOAA-21 carry the same VIIRS sensor).
 PRODUCTS: dict[str, tuple[str, str, str]] = {
     "VIIRS_SNPP_NRT": ("suomi-npp-viirs-c2", "SUOMI_VIIRS_C2", "VIIRS_SNPP_NRT"),
     "VIIRS_NOAA20_NRT": ("noaa-20-viirs-c2", "J1_VIIRS_C2", "VIIRS_NOAA20_NRT"),
@@ -44,7 +45,7 @@ class FirmsUnavailable(RuntimeError):
 
 @dataclass(frozen=True)
 class FirmsConfig:
-    products: tuple[str, ...] = ("VIIRS_SNPP_NRT", "VIIRS_NOAA20_NRT", "VIIRS_NOAA21_NRT")
+    products: tuple[str, ...] = ("VIIRS_NOAA20_NRT", "VIIRS_NOAA21_NRT")
     span: str = "7d"                    # 24h | 48h | 7d  (public files)
     region: str = "South_Asia"
     timeout: int = 90

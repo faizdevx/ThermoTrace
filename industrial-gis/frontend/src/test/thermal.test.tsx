@@ -49,6 +49,15 @@ describe('ThermalDetails', () => {
     expect(within(panel).getByRole('img', { name: /Detections over time/ })).toBeInTheDocument();
   });
 
+  it('names the site type, explains why an alert fired and marks the usual maximum on the timeline', () => {
+    render(<ThermalDetails feature={feature({ thermal_class: 'industrial_fire_candidate', n_days: 1, frp_max: 62, alert_level: 'high',
+      alert_text: 'verify with imagery', baseline_known: true, baseline_frp_p95: 9.8 })} info={info} gone={false} onClose={() => {}} />);
+    expect(screen.getByText(/Test Steel\s*\(Steel or metal works\)/)).toBeInTheDocument();
+    const why = screen.getByTestId('alert-why');
+    expect(within(why).getByText('Level: high because the peak is 40 MW or more')).toBeInTheDocument();
+    expect(screen.getByTestId('timeline-usual').textContent).toBe('usual max 9.8 MW');
+  });
+
   it('shows an alert banner only when the source has an alert', () => {
     const { rerender } = render(<ThermalDetails feature={feature()} info={info} gone={false} onClose={() => {}} />);
     expect(screen.queryByText(/alert -/i)).not.toBeInTheDocument();

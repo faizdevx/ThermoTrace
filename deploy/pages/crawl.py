@@ -18,13 +18,15 @@ FILES = {
     "thermal/stats.json": "/thermal/stats", "thermal/stats_h24.json": "/thermal/stats?hours=24", "thermal/stats_h72.json": "/thermal/stats?hours=72",
     "facilities.json": "/facilities?limit=20000", "boundaries_states.json": "/boundaries/states", "boundaries_india.json": "/boundaries/india",
     "dashboard.json": "/dashboard", "alerts.json": "/alerts", "statistics.json": "/statistics", "filter_options.json": "/filters/options",
+    "thermal/digest.json": "/thermal/digest", "thermal/validation.json": "/thermal/validation",
 }
+SITE = "https://faizdevx.github.io/ThermoTrace/"
 
 # properties the map, filters, cards, alert badge and 3D globe read (industrial-gis/frontend/src: MapView, thermalDensity,
 # ThermalCards, globeData, staticApi.filterSources); everything else is fetched from sources_detail.json when a source is opened
 LIST_FIELDS = ["source_id", "thermal_class", "thermal_label", "class_confidence", "frp_max", "frp_mean", "frp_total", "alert_level",
                "alert_text", "first_seen", "last_seen", "n_days", "n_detections", "site_ref", "site_name", "site_kind", "site_within", "state",
-               "baseline_scope", "baseline_known"]
+               "baseline_scope", "baseline_known", "frp_z"]
 
 
 
@@ -56,6 +58,42 @@ def prefetch_news(s, news_url: str, alerts: list, features: list, out: Path) -> 
         except requests.RequestException as exc:          # news is extra: never fail the publish over it
             print("news prefetch failed:", a.get("source_id"), exc)
     print(f"news/*.json                  {done} alerts")
+
+
+def news_corroboration(news_dir: Path, alerts: list) -> dict:
+    """Open alerts whose news search found a report: at the facility itself (ladder steps 1-2) or only nearby."""
+    open_ids = [a["source_id"] for a in alerts if a.get("status") == "open" and a.get("source_id")]
+    at_site = nearby = searched = 0
+    for sid in open_ids:
+        f = news_dir / f"{sid}.json"
+        if not f.exists():
+            continue
+        searched += 1
+        r = json.loads(f.read_text(encoding="utf-8"))
+        if r.get("found"):
+            at_site += r.get("step", 9) <= 2
+            nearby += r.get("step", 9) > 2
+    return {"open_alerts": len(open_ids), "searched": searched, "at_facility": at_site, "nearby_only": nearby,
+            "note": "a news report is corroboration, not proof; most real industrial fires are never reported"}
+
+
+def rss(digest: dict) -> str:
+    """One item per day: the digest headline and its new fires."""
+    from email.utils import format_datetime
+    from xml.sax.saxutils import escape
+    when = datetime.fromisoformat(digest["as_of"].replace("Z", "+00:00"))
+    lines = [f"{f['label']} - {f.get('site_name') or 'unmapped location'}, {f.get('state') or 'India'} ({f['frp_max']:.0f} MW)"
+             for f in digest.get("new_fires", [])]
+    body = escape(digest["headline"] + ("\n" + "\n".join(lines) if lines else ""))
+    return f"""<?xml version="1.0" encoding="UTF-8"?>
+<rss version="2.0"><channel>
+<title>ThermoTrace daily digest</title><link>{SITE}</link>
+<description>Industrial fires and unusual heat in India from NASA FIRMS, updated every 15 minutes</description>
+<item><title>{escape(digest["date"])}: {escape(digest["headline"])}</title><link>{SITE}</link>
+<guid isPermaLink="false">thermotrace-digest-{escape(digest["date"])}</guid><pubDate>{format_datetime(when)}</pubDate>
+<description>{body}</description></item>
+</channel></rss>
+"""
 
 
 def main(out: Path, api: str) -> int:
@@ -102,6 +140,15 @@ def main(out: Path, api: str) -> int:
     news_url = os.getenv("NEWS_URL", "").rstrip("/")
     if news_url:
         prefetch_news(s, news_url, alerts, features, out / "news")
+    validation = out / "thermal" / "validation.json"
+    if validation.exists():
+        v = json.loads(validation.read_text(encoding="utf-8"))
+        v["news"] = news_corroboration(out / "news", alerts)
+        validation.write_text(json.dumps(v), encoding="utf-8")
+    digest = out / "thermal" / "digest.json"
+    if digest.exists() and (d := json.loads(digest.read_text(encoding="utf-8"))).get("available"):
+        (out / "feed.xml").write_text(rss(d), encoding="utf-8")
+        print("feed.xml                     1 item")
     if failed:
         print("FAILED:", *failed, sep="\n  ")
     # the thermal layer is the site; without it there is nothing worth publishing

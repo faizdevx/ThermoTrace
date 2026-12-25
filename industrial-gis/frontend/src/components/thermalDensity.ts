@@ -3,7 +3,7 @@ import type { ThermalFeature } from '@/types/industrial';
 /** Below this zoom the national picture is a heat-density grid plus the industrial sources as points. */
 export const DENSITY_ZOOM = 8;
 
-const INDUSTRIAL = new Set(['industrial_persistent', 'industrial_fire_candidate', 'unmapped_persistent']);
+const INDUSTRIAL = new Set(['industrial_persistent', 'industrial_fire_candidate', 'mining_coal_fire', 'unmapped_persistent']);
 
 export interface DensityCell {
   key: string;

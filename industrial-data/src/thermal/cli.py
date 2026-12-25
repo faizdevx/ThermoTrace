@@ -23,7 +23,7 @@ from pathlib import Path
 import pandas as pd
 
 from . import baseline as baseline_mod
-from . import firms, pipeline, store
+from . import pipeline, providers, store
 from .sites import SiteIndex
 
 logger = logging.getLogger("thermotrace.thermal")
@@ -87,7 +87,7 @@ def refresh_once(out_dir: Path, window_days: int, use_landcover: bool = True, in
     started = datetime.now(UTC)
     store.write_status(out_dir, state="checking", last_attempt_at=started, poll_interval_seconds=interval_seconds)
     try:
-        fresh = firms.fetch(firms.FirmsConfig.from_env())
+        fresh = providers.fetch()
         history = store.load_history(out_dir)
         known = set(history["detection_id"]) if len(history) else set()
         new_count = int((~fresh["detection_id"].isin(known)).sum())

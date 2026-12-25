@@ -16,6 +16,8 @@ from dataclasses import dataclass
 import numpy as np
 import pandas as pd
 
+from .coalfields import coalfield_at
+
 CLASSES = ["industrial_persistent", "industrial_fire_candidate", "agricultural_burning",
            "vegetation_fire", "unmapped_persistent", "other"]
 LABELS = {
@@ -25,6 +27,7 @@ LABELS = {
     "vegetation_fire": "Forest / vegetation fire",
     "unmapped_persistent": "Persistent source, no mapped facility",
     "other": "Other / unclassified",
+    "mining_coal_fire": "Mine or coal-seam fire",
 }
 AGRI_MONTHS = {10, 11, 4, 5}      # kharif residue burning (Oct-Nov) and rabi/wheat residue (Apr-May)
 
@@ -147,8 +150,31 @@ def classify_row(r: dict, month: int) -> Result:
     return Result(top[0], LABELS[top[0]], scores, confidence, float(margin), reasons)
 
 
+MINE_KIND = "mining_quarry"
+REFINABLE = ("industrial_persistent", "industrial_fire_candidate", "unmapped_persistent")
+
+
+def refine_mining(cls: str, r: dict) -> tuple[str, str | None]:
+    """Industrial or unmapped heat on a mapped mine, or inside a coalfield away from any other facility, is most
+    likely mine activity or a coal-seam fire. Returns (class, reason or None). Scores stay those of the six rule
+    hypotheses, so alerting on P(industrial fire) is unchanged."""
+    if cls not in REFINABLE:
+        return cls, None
+    on_site = bool(r.get("site_within"))
+    if on_site and r.get("site_kind") == MINE_KIND:
+        return "mining_coal_fire", "lies on a mapped mine or quarry, so mine activity or a coal-seam fire is the likely cause"
+    field = coalfield_at(r["lat"], r["lon"]) if "lat" in r and "lon" in r else None
+    if field and not on_site:
+        return "mining_coal_fire", f"inside the {field} coalfield, where underground coal-seam and mine fires burn for years"
+    return cls, None
+
+
 def alert_for(cls: str, r: dict) -> tuple[str | None, str | None]:
-    """Operational flag: (level, text). Only for industrial classes."""
+    """Operational flag: (level, text). Only for industrial and mining classes."""
+    if cls == "mining_coal_fire":
+        if r["n_days"] <= 2 and r["hours_since_last"] <= 24 and r["frp_max"] >= 8:
+            return ("high" if r["frp_max"] >= 40 else "watch"), "new heat at a mine or coalfield - possible mine or coal-seam fire"
+        cls = "industrial_persistent"            # a long-burning one alerts only on a spike, like any persistent source
     if cls == "industrial_fire_candidate" and r["hours_since_last"] <= 24 and r["frp_max"] >= 8:
         level = "critical" if r["frp_max"] >= 100 else "high" if r["frp_max"] >= 40 else "watch"
         return level, "new/short-lived thermal anomaly at an industrial facility - verify with imagery"
@@ -163,8 +189,10 @@ def classify_sources(sources: pd.DataFrame, month: int) -> pd.DataFrame:
     out = []
     for r in sources.to_dict("records"):
         res = classify_row(r, month)
-        level, text = alert_for(res.cls, r)
-        out.append({"thermal_class": res.cls, "thermal_label": res.label, "class_confidence": res.confidence,
-                    "class_margin": res.margin, "class_scores": res.scores, "reasons": res.reasons,
+        cls, why = refine_mining(res.cls, r)
+        reasons = [why, *res.reasons] if why else res.reasons
+        level, text = alert_for(cls, r)
+        out.append({"thermal_class": cls, "thermal_label": LABELS[cls], "class_confidence": res.confidence,
+                    "class_margin": res.margin, "class_scores": res.scores, "reasons": reasons,
                     "alert_level": level, "alert_text": text})
     return pd.concat([sources.reset_index(drop=True), pd.DataFrame(out)], axis=1)

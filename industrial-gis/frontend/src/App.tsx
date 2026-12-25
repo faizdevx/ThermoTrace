@@ -586,7 +586,8 @@ export default function App() {
       )}
       {view === 'dashboard' && (
         <div style={{ flex: 1, minHeight: 0, overflowY: 'auto', padding: '10px 14px 14px' }}>
-          <Dashboard onOpenInbox={() => { setView('map'); setShowInbox(true); }} />
+          <Dashboard onOpenInbox={() => { setView('map'); setShowInbox(true); }}
+            onOpenSource={id => { setView('map'); thermal.select(id); }} />
         </div>
       )}
       <div style={{ flex: 1, minHeight: 0, padding: '0 14px 14px', display: view === 'map' ? undefined : 'none' }}>

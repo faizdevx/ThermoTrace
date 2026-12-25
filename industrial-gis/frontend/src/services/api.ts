@@ -229,6 +229,14 @@ export function postAlertDecision(
   });
 }
 
+export function fetchDigest(signal?: AbortSignal): Promise<import('@/types/industrial').Digest> {
+  return requestJson('/thermal/digest', { signal });
+}
+
+export function fetchValidation(signal?: AbortSignal): Promise<import('@/types/industrial').Validation> {
+  return requestJson('/thermal/validation', { signal });
+}
+
 export function fetchDashboard(signal?: AbortSignal): Promise<DashboardData> {
   return requestJson('/dashboard', { signal });
 }

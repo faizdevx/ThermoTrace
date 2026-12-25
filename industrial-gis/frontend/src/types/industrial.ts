@@ -185,7 +185,7 @@ export interface RevisionEvent {
 
 export type ThermalClassId =
   | 'industrial_persistent' | 'industrial_fire_candidate' | 'agricultural_burning'
-  | 'vegetation_fire' | 'unmapped_persistent' | 'other';
+  | 'vegetation_fire' | 'unmapped_persistent' | 'mining_coal_fire' | 'other';
 
 export interface ThermalClassInfo {
   id: ThermalClassId;
@@ -289,7 +289,8 @@ export interface ThermalStatus {
   available: boolean;
   backend?: string;
   reason?: string;
-  summary?: { sources?: number; detections?: number; window_days?: number; alerts?: number; facilities_indexed?: number };
+  summary?: { sources?: number; detections?: number; window_days?: number; alerts?: number; facilities_indexed?: number;
+    state_change?: StateChange | null };
   status?: { last_success_at?: string; latest_detection_at?: string; last_error?: string | null; state?: string };
   replay?: { active: boolean; finished?: boolean; scenario: string; title: string; virtual_time: string; from: string; to: string; speed?: number | null };
   freshness?: { state: 'live' | 'delayed' | 'replay'; last_refresh_age_seconds: number | null; latest_detection_age_seconds: number | null; note: string };
@@ -441,3 +442,29 @@ export interface AuthUser {
 }
 export interface AuthMe { auth_mode: 'off' | 'local' | 'proxy'; user: AuthUser | null; demo_readonly: boolean; offline_mode: boolean; session_idle_minutes: number }
 export interface AuditEntry { audit_id: number; at: string; actor: string; role: string | null; action: string; target: string | null; detail: Record<string, unknown> | null; ip: string | null; row_hash: string }
+
+// ---- Insights: daily digest, change against the baseline, validation -------------------------------------------------------
+export interface StateChangeRow { state: string; observed: number; expected: number; ratio: number | null }
+export interface StateChange { days: number; month?: number; as_of?: string; states: StateChangeRow[]; note?: string }
+
+export interface DigestSource {
+  source_id: string; label: string | null; site_name: string | null; site_kind: string | null; state: string | null;
+  frp_max: number | null; frp_z: number | null; alert_level: ThermalProperties['alert_level']; first_seen: string | null; lat: number; lon: number;
+}
+export interface Digest {
+  available: boolean; headline: string; date?: string; window_hours?: number; as_of?: string;
+  new_fires?: DigestSource[]; new_fires_total?: number; running_hot?: DigestSource[]; running_hot_total?: number;
+  new_alerts?: number; open_alerts?: number; hotter_states?: { state: string; ratio: number }[];
+}
+
+interface Score { macro_f1: number; accuracy: number }
+export interface Validation {
+  available: boolean; sources: number;
+  rule_model_agreement: { compared: number; agree: number; share: number | null; per_class: Record<string, { agree: number; compared: number }> };
+  baseline_coverage: { with_history: number; share: number | null };
+  analyst: { decided: number; confirmed: number; precision: number | null };
+  evaluation: { model_version: string | null; test_rows: number | null; test_from: string | null; rules: Score | null; model: Score | null;
+    blind: Score | null; incidents: { documented: number | null; with_detection: number | null } | null; note: string | null } | null;
+  news?: { open_alerts: number; searched: number; at_facility: number; nearby_only: number; note: string };
+  caveats: string[];
+}

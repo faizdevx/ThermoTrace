@@ -223,7 +223,7 @@ def test_refresh_publishes_only_when_firms_has_new_detections(tmp_path, monkeypa
         det = sources.cluster_detections(det).merge(src[["cluster", "source_id", "thermal_class"]], on="cluster")
         return pipeline.Analysis(det, src, {"sources": len(src)})
 
-    monkeypatch.setattr(cli.firms, "fetch", lambda cfg=None: fresh.copy())
+    monkeypatch.setattr(cli.providers, "fetch", lambda: fresh.copy())
     monkeypatch.setattr(cli.pipeline, "analyse", fake_analyse)
     monkeypatch.setattr(cli, "load_sites", lambda: None)
     monkeypatch.delenv("DATABASE_URL", raising=False)
@@ -241,7 +241,7 @@ def test_refresh_publishes_only_when_firms_has_new_detections(tmp_path, monkeypa
 
     extra = det_rows([(23.8, 86.4)], [5])
     extra["detection_id"], extra["bright_ti4"] = "newone", 341.0
-    monkeypatch.setattr(cli.firms, "fetch", lambda cfg=None: pd.concat([fresh, extra], ignore_index=True))
+    monkeypatch.setattr(cli.providers, "fetch", lambda: pd.concat([fresh, extra], ignore_index=True))
     third = cli.refresh_once(tmp_path, 14, use_landcover=False, interval_seconds=600)
     assert calls["analyse"] == 2 and third["new_detections"] == 1 and third["last_change_at"] != change_stamp
 
@@ -249,7 +249,7 @@ def test_refresh_publishes_only_when_firms_has_new_detections(tmp_path, monkeypa
 def test_firms_failure_keeps_last_good_snapshot_and_counts_failures(tmp_path, monkeypatch):
     from src.thermal import cli, store
     (tmp_path / store.SNAPSHOT_FILE).write_text('{"features": []}')
-    monkeypatch.setattr(cli.firms, "fetch", lambda cfg=None: (_ for _ in ()).throw(firms.FirmsUnavailable("down")))
+    monkeypatch.setattr(cli.providers, "fetch", lambda: (_ for _ in ()).throw(firms.FirmsUnavailable("down")))
     for n in (1, 2):
         with pytest.raises(firms.FirmsUnavailable):
             cli.refresh_once(tmp_path, 14, use_landcover=False)

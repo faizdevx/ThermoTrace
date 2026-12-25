@@ -122,6 +122,15 @@ def analyse(
     src = ml_live.score_sources(src, det, model, facilities)
 
     det = det.merge(src[["cluster", "source_id", "thermal_class"]], on="cluster", how="left")
+    state_change = None
+    if with_states and baseline is not None and len(baseline) and "state" in src:
+        try:
+            from . import change
+            expected = change.load_expected(baseline, lambda: load_boundary("ADM1", cache_dir), cache_dir)
+            det_state = det.cluster.map(src.set_index("cluster")["state"])
+            state_change = change.state_change(det, det_state, expected)
+        except Exception as exc:          # a comparison, not the classification: never fail a cycle over it
+            logger.warning("state change skipped: %s", exc)
     summary = {
         "detections": int(len(det)), "sources": int(len(src)),
         "window_days": window_days, "analysed_month": month,
@@ -135,6 +144,7 @@ def analyse(
         "baseline_window_end": None if baseline is None else str(baseline.window_end),
         "latest_detection": str(det.acq_datetime.max()),
         "earliest_detection": str(det.acq_datetime.min()),
+        "state_change": state_change,
     }
     return Analysis(det, src, summary)
 

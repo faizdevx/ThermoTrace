@@ -601,6 +601,40 @@ def thermal_status() -> dict[str, Any]:
                 "live means refreshed within 3 h and holding detections from the last 12 h."}}
 
 
+def _all_sources() -> list[dict]:
+    backend = _thermal_backend()
+    flt = _thermal_filters(None, None, None, None, False, None, None)
+    features, offset = [], 0
+    while True:
+        page, total = backend.list_sources(flt, thermal_repo.MAX_LIMIT, offset)
+        features += page
+        offset += len(page)
+        if not page or offset >= total:
+            return features
+
+
+def _alert_rows() -> list[dict]:
+    if not _live():
+        return []
+    from backend.app.services import alerts_repo
+    return alerts_repo.list_alerts(None, 500)
+
+
+@router.get("/thermal/digest")
+def thermal_digest() -> dict[str, Any]:
+    """What changed in the last 24 h: new possible industrial or mine fires, facilities far above their baseline,
+    new alerts and states hotter than usual."""
+    from backend.app.services import insights
+    return insights.digest(_all_sources(), _alert_rows(), thermal_repo.get_backend().run_info().get("summary") or {})
+
+
+@router.get("/thermal/validation")
+def thermal_validation() -> dict[str, Any]:
+    """How far the output can be trusted: rule-vs-model agreement, baseline coverage, analyst decisions, held-out scores."""
+    from backend.app.services import insights
+    return insights.validation(_all_sources(), _alert_rows())
+
+
 @router.get("/thermal/sources")
 def thermal_sources(
     thermal_class: str | None = Query(default=None, description="comma-separated class ids"),

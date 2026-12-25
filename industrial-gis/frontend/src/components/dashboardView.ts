@@ -1,6 +1,6 @@
 import type { DashboardData } from '@/types/industrial';
 
-export const CLASS_ORDER = ['industrial_fire_candidate', 'industrial_persistent', 'unmapped_persistent', 'agricultural_burning', 'vegetation_fire', 'other'];
+export const CLASS_ORDER = ['industrial_fire_candidate', 'industrial_persistent', 'mining_coal_fire', 'unmapped_persistent', 'agricultural_burning', 'vegetation_fire', 'other'];
 
 export interface StackedSeries {
   times: number[];

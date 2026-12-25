@@ -215,7 +215,7 @@ python -m src.labels.cli verify
 
 | Area | Status |
 |---|---|
-| FIRMS ingestion (S-NPP, NOAA-20, NOAA-21 VIIRS NRT; public CSV or `MAP_KEY` API) | working, run against real data |
+| FIRMS ingestion (NOAA-20 and NOAA-21 VIIRS NRT; public CSV or `MAP_KEY` API). NASA stopped new Suomi NPP data on 2 Nov 2026; S-NPP stays in the historical baseline. Detections come in through `src/thermal/providers.py` (`THERMAL_PROVIDERS`, default `firms`), so a new sensor such as FireSat or TRISHNA is one registered function | working, run against real data |
 | Clustering into thermal sources, facility matching, land-cover sampling, explainable classifier | working, 24 unit tests |
 | Thermal layer on the map, class filters, alert flag, source detail panel with reasons + detection timeline, Sentinel-2 after/before chips + dNBR + SWIR hot pixels + Landsat thermal (`/api/thermal/sources/{id}/imagery`), CSV/GeoJSON export | working (frontend tests + browser check of the map layer) |
 | Snapshot **and** PostGIS storage (`thermal_sources`, `thermal_detections`, `thermal_runs`) | PostGIS path run against a real PostGIS container |
@@ -442,7 +442,8 @@ Development without Docker for the app: run PostGIS yourself, then `uvicorn back
 | `GET /health` | liveness, database readiness, dataset counts, data revision (reported separately) |
 | `GET /industries`, `/industries/search`, `/industries/{id}`, `/industries/export` | sites; filters `bbox,state,district,industry_type,status,confidence,q`, `limit/offset`; export streams **all** matches |
 | `GET /statistics`, `/filters/options`, `/boundaries/{level}` | counts over the filter scope; cascading options; simplified boundaries |
-| `GET /thermal/sources`, `/thermal/sources/{id}`, `/thermal/stats`, `/thermal/export`, `/thermal/classes`, `/thermal/status` | thermal layer; filters `thermal_class,bbox,state,site_kind,min_frp,alerts_only,hours` |
+| `GET /thermal/sources`, `/thermal/sources/{id}`, `/thermal/stats`, `/thermal/export`, `/thermal/classes`, `/thermal/status` | thermal layer; filters `thermal_class,bbox,state,site_kind,min_frp,alerts_only,hours`. `/thermal/status` carries `summary.state_change`: each state's last 7 days against the same month of the baseline |
+| `GET /thermal/digest`, `/thermal/validation` | the last 24 h in one answer (new possible industrial or mine fires, facilities far above their baseline, new alerts, states hotter than usual); and the reliability checks (rule-vs-model agreement, baseline coverage, analyst precision, held-out scores) |
 | `GET /facilities`, `/facilities/{id}` | merged facilities (`bbox,kind,source,limit`) with per-source licences; detail adds the OSM footprint and every source record |
 | `GET /sync/status`, `/sync/history` | per-source freshness (`live/syncing/delayed/offline/not_configured/awaiting_setup`) |
 | `GET /events` | Server-Sent Events: `hello`, `revision`, `sync`, `thermal`; the UI falls back to 10 s polling |
@@ -507,7 +508,22 @@ Code: see `LICENSE`. Data: © OpenStreetMap contributors (ODbL 1.0); NASA FIRMS 
 | **Click a dot** | Class and confidence, nearest facility, the trained model's second opinion, comparison with the site's own history, land cover, and **What's happening here?** - a news search for that place and those dates (below). |
 | **Click a facility** (tick *Facilities* under Layers) | Name, kind, capacity and which databases list it. |
 | **3D Globe** | The same sources as columns whose height grows with fire power, on NASA satellite imagery. Opens on Blue Marble; daily true colour, night lights, streets and terrain relief are one click away. |
-| **Dashboard** | Alerts today, source totals, industrial share, class mix over time, top states, and the model card with its accuracy and caveats. *Newest detection* also says when the data was last checked, so a quiet night does not look like a frozen site. |
+| **Dashboard** | Alerts today, source totals, industrial share, the **daily digest**, **compared with the same month last year**, class mix over time, top states, the model card and **How reliable is this?** (below). *Newest detection* also says when the data was last checked, so a quiet night does not look like a frozen site. |
+
+### December 2026 update
+
+| Feature | What it does | Where |
+|---|---|---|
+| **NOAA-20 / NOAA-21 only** | NASA stopped producing new Suomi NPP fire data on 2 Nov 2026, so the live feed asks only for the two NOAA satellites (same VIIRS sensor). The 365-day baseline keeps its S-NPP history. | `src/thermal/firms.py` |
+| **Mine or coal-seam fire** (new class, brown) | Heat the rules call industrial or unmapped persistent becomes *Mine or coal-seam fire* when it sits on one of the 7,667 mapped mines and quarries, or inside a major coalfield (Jharia, Raniganj, Bokaro, Karanpura, Talcher, Ib Valley, Korba, Mand-Raigarh, Singrauli, Wardha, Godavari, Neyveli) away from any other facility. A power plant inside Korba stays a power plant; crop and forest fires are never changed. New heat at a mine raises a watch/high alert; a long-burning coal fire alerts only on a spike. Coalfield outlines are coarse boxes. | `src/thermal/coalfields.py`, `classifier.refine_mining` |
+| **Site type** | The source panel names what the facility is: gas flare, thermal power plant, refinery, steel works, cement plant, brick kiln, landfill, mine or quarry. The 213 gas flares come from the World Bank flare-location list (VIIRS Nightfire-derived). | source panel header |
+| **Why this alert fired** | Every alert lists the rule conditions it met (new heat on 1 day, peak 62 MW over the 8 MW floor, *high* because 40 MW or more), its deviation from the 365-day baseline and the model's second opinion. | source panel |
+| **Usual maximum on the timeline** | A dashed line marks the 95th-percentile power of this place over the last 365 days, so a bar above it is visibly unusual. | source panel |
+| **Compared with the same month last year** | Per state: hot 1 km cell-days in the last 7 days divided by what the baseline expects for that calendar month (for example Kerala 2.4×, Uttarakhand 0.1× in late December 2026). | Dashboard, `/thermal/status` |
+| **Daily digest + RSS** | One summary of the last 24 h: new possible industrial or mine fires (click to open), facilities far above their own normal, new alerts, states hotter than usual. Subscribe at [data/feed.xml](https://faizdevx.github.io/ThermoTrace/data/feed.xml). | Dashboard, `/thermal/digest` |
+| **How reliable is this?** | Rule-vs-model agreement on live sources, share of sources with a 365-day history, held-out score with thermal behaviour only (the honest lower bound), documented fires VIIRS saw (20 of 34), open alerts with a news report, and analyst precision once Confirm / Reject decisions exist - each with its caveat. | Dashboard, `/thermal/validation` |
+
+Not built: a Sentinel-2 image classifier for facility type (needs labelled image chips and a GPU to train), and importing the 2025 VIIRS Nightfire flare catalog (the facility database is rebuilt offline from source files; see *Facility database*).
 
 ### What's happening here? (news search)
 

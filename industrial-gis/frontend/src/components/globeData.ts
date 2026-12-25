@@ -2,7 +2,7 @@ import type { FeatureCollection, ThermalFeature } from '@/types/industrial';
 
 /** Pure helpers for the 3D globe: data shaping and NASA GIBS tile URLs (kept free of WebGL so they are unit-testable). */
 
-export const INDUSTRIAL_CLASSES = ['industrial_persistent', 'industrial_fire_candidate', 'unmapped_persistent'];
+export const INDUSTRIAL_CLASSES = ['industrial_persistent', 'industrial_fire_candidate', 'mining_coal_fire', 'unmapped_persistent'];
 const HALF_DEG = 0.011;   // ~1.2 km: about one VIIRS pixel (375 m) drawn a few times larger so it is visible from the air
 
 /** Column height in metres for a source of the given peak power (MW). sqrt keeps a 2000 MW flare from dwarfing everything. */

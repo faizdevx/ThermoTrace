@@ -16,13 +16,14 @@ from backend.app.services import thermal_repo
 pytestmark = pytest.mark.skipif(os.getenv("DATA_MODE") != "synthetic", reason="snapshot-backed tests")
 
 
-def feat(sid, cls, lon, lat, *, frp=10.0, alert=None, state="Odisha", name=None, kind=None, last="2026-10-08T20:00:00+00:00"):
+def feat(sid, cls, lon, lat, *, frp=10.0, alert=None, state="Odisha", name=None, kind=None, last="2026-10-08T20:00:00+00:00",
+         first="2026-10-02T20:00:00+00:00"):
     return {"type": "Feature", "geometry": {"type": "Point", "coordinates": [lon, lat]},
             "properties": {"source_id": sid, "thermal_class": cls, "thermal_label": cls, "class_confidence": "high",
                            "class_margin": 0.6, "class_scores": {cls: 0.9}, "reasons": ["r1"], "alert_level": alert,
                            "alert_text": "verify" if alert else None, "state": state, "site_name": name,
                            "site_kind": kind, "n_detections": 5, "n_days": 3, "frp_max": frp, "frp_mean": frp / 2,
-                           "frp_total": frp * 3, "last_seen": last, "first_seen": "2026-10-02T20:00:00+00:00"}}
+                           "frp_total": frp * 3, "last_seen": last, "first_seen": first}}
 
 
 @pytest.fixture()
@@ -206,3 +207,35 @@ def test_public_demo_mode_refuses_every_write(client, monkeypatch):
     assert client.get("/api/thermal/stats").status_code == 200               # reading is untouched
     assert client.get("/api/alerts").json()["demo_readonly"] is True
     config._settings = None
+
+
+def test_digest_lists_new_fires_and_facilities_above_their_baseline(client):
+    d = client.get("/api/thermal/digest").json()
+    assert d["available"] and d["date"] == "2026-10-08"
+    assert d["new_fires_total"] == 0                      # 'b' first appeared six days before the newest detection
+    assert [s["source_id"] for s in d["running_hot"]] == []   # 'a' is z 3.1 but not on a mapped facility (no site_within)
+    assert d["headline"].startswith("0 new possible industrial or mine fires")
+
+
+def test_digest_counts_a_fire_that_appeared_in_the_last_day():
+    from backend.app.services import insights
+    f = feat("n", "mining_coal_fire", 86.4, 23.7, frp=50, first="2026-10-08T10:00:00+00:00")
+    hot = feat("h", "industrial_persistent", 85.0, 21.0, frp=80)
+    hot["properties"].update({"frp_z": 5.0, "site_within": True, "site_name": "Plant"})
+    d = insights.digest([f, hot], [{"status": "open", "created_at": "2026-10-08T12:00:00+00:00"}],
+                        {"state_change": {"states": [{"state": "Kerala", "ratio": 2.4}, {"state": "Goa", "ratio": 1.0}]}})
+    assert d["new_fires_total"] == 1 and d["new_fires"][0]["source_id"] == "n"
+    assert d["running_hot"][0]["site_name"] == "Plant"
+    assert d["new_alerts"] == 1 and d["open_alerts"] == 1
+    assert d["hotter_states"] == [{"state": "Kerala", "ratio": 2.4}] and "Kerala (2.4×)" in d["headline"]
+
+
+def test_validation_reports_agreement_and_caveats(client):
+    v = client.get("/api/thermal/validation").json()
+    assert v["sources"] == 4
+    assert v["rule_model_agreement"] == {"compared": 1, "agree": 1, "share": 1.0,
+                                         "per_class": {"industrial_persistent": {"agree": 1, "compared": 1}}}
+    assert v["baseline_coverage"]["with_history"] == 1
+    assert v["analyst"] == {"decided": 0, "confirmed": 0, "precision": None}
+    assert v["caveats"]
+    assert v["evaluation"] is None or v["evaluation"]["blind"]["macro_f1"] > 0     # models/metrics.json when present

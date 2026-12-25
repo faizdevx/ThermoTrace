@@ -37,6 +37,8 @@ CLASS_INFO: dict[str, dict[str, str]] = {
         "description": "Detections over natural vegetation away from mapped facilities."},
     "unmapped_persistent": {"label": "Persistent source, no mapped facility", "color": "#7c3aed",
         "description": "Persistent heat with no known facility in OpenStreetMap: candidate unmapped industry, kiln or landfill for review."},
+    "mining_coal_fire": {"label": "Mine or coal-seam fire", "color": "#92400e",
+        "description": "Heat on a mapped mine or quarry, or inside a major coalfield (Jharia, Raniganj, Korba ...) away from other facilities: mine activity or an underground coal-seam fire."},
     "other": {"label": "Other / unclassified", "color": "#64748b",
         "description": "Not enough evidence for a specific cause."},
 }

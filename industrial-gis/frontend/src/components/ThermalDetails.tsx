@@ -5,6 +5,7 @@ import { baselineSummary, MONTH_LABELS, type Deviation } from '@/components/base
 import { modelOpinion } from '@/components/modelOpinion';
 import { imageryEvidence } from '@/components/imageryEvidence';
 import { NewsPanel } from '@/components/NewsPanel';
+import { alertExplanation, siteTypeLabel } from '@/components/insights';
 import type { ThermalClassInfo, ThermalDetection, ThermalFeature, ThermalImagery, ThermalProperties } from '@/types/industrial';
 
 const NA = 'Not available';
@@ -18,13 +19,15 @@ function Row({ k, children }: { k: string; children: ReactNode }) {
   );
 }
 
-/** Tiny SVG timeline: one bar per detection, height = fire radiative power, night bars darker. */
-function Timeline({ detections }: { detections: ThermalDetection[] }) {
+/** Tiny SVG timeline: one bar per detection, height = fire radiative power, night bars darker. A dashed line marks
+ *  the 95th percentile of this place's 365-day baseline, so bars above it stand out as unusual. */
+function Timeline({ detections, usualMax }: { detections: ThermalDetection[]; usualMax?: number | null }) {
   if (!detections.length) return null;
   const t0 = Date.parse(detections[0].time);
   const t1 = Date.parse(detections[detections.length - 1].time);
   const span = Math.max(t1 - t0, 3600_000);
-  const maxFrp = Math.max(...detections.map(d => d.frp), 1);
+  const maxFrp = Math.max(...detections.map(d => d.frp), usualMax ?? 0, 1);
+  const usualY = usualMax != null ? 60 - (4 + (usualMax / maxFrp) * 50) : null;
   return (
     <svg viewBox="0 0 300 70" width="100%" role="img" aria-label="Detections over time (bar height = radiative power)">
       <line x1="0" y1="60" x2="300" y2="60" stroke="#e2e8f0" />
@@ -33,6 +36,12 @@ function Timeline({ detections }: { detections: ThermalDetection[] }) {
         const h = 4 + (d.frp / maxFrp) * 50;
         return <rect key={d.detection_id} x={x} y={60 - h} width="3" height={h} fill={d.daynight === 'N' ? '#1e293b' : '#f59e0b'} />;
       })}
+      {usualY != null && (
+        <g data-testid="timeline-usual">
+          <line x1="0" y1={usualY} x2="300" y2={usualY} stroke="#0369a1" strokeDasharray="4 3" />
+          <text x="300" y={usualY - 2} fontSize="8" fill="#0369a1" textAnchor="end">usual max {usualMax!.toFixed(1)} MW</text>
+        </g>
+      )}
       <text x="0" y="69" fontSize="8" fill="#94a3b8">{new Date(t0).toLocaleDateString()}</text>
       <text x="300" y="69" fontSize="8" fill="#94a3b8" textAnchor="end">{new Date(t1).toLocaleDateString()}</text>
     </svg>
@@ -205,7 +214,8 @@ export function ThermalDetails({ feature, info, gone, onClose }: Props) {
             <p style={{ fontSize: 12, fontWeight: 600, textTransform: 'uppercase', letterSpacing: '0.14em', color: '#fcd34d', margin: '0 0 4px' }}>Thermal source · NASA FIRMS</p>
             <h2 style={{ fontSize: 15, fontWeight: 700, color: '#f8fafc', margin: 0, lineHeight: 1.35 }}>{p?.thermal_label}</h2>
             <p style={{ fontSize: 12, color: '#cbd5e1', margin: '4px 0 0' }}>
-              {p?.site_within && p.site_name ? p.site_name : 'No mapped facility'}{p?.state ? ` · ${p.state}` : ''}
+              {p?.site_within && p.site_name ? p.site_name : 'No mapped facility'}
+              {p?.site_within && siteTypeLabel(p.site_kind) ? ` (${siteTypeLabel(p.site_kind)})` : ''}{p?.state ? ` · ${p.state}` : ''}
             </p>
           </div>
           <button onClick={onClose} aria-label="Close thermal panel"
@@ -223,6 +233,10 @@ export function ThermalDetails({ feature, info, gone, onClose }: Props) {
           {p.alert_level && (
             <div role="alert" style={{ margin: '4px 0 10px', padding: '9px 11px', borderRadius: 10, background: '#fff7ed', border: '1px solid #fdba74', color: '#9a3412', fontSize: 12 }}>
               <strong style={{ textTransform: 'uppercase' }}>{p.alert_level} alert</strong> - {p.alert_text}
+              <p style={{ margin: '6px 0 2px', fontWeight: 600 }}>Why this alert fired</p>
+              <ul data-testid="alert-why" style={{ margin: 0, paddingLeft: 18, lineHeight: 1.45 }}>
+                {alertExplanation(p).map(line => <li key={line}>{line}</li>)}
+              </ul>
             </div>
           )}
 
@@ -251,8 +265,10 @@ export function ThermalDetails({ feature, info, gone, onClose }: Props) {
           <Row k="Thermal behaviour">
             {p.n_detections} detections on {p.n_days} day(s) · radiative power max {p.frp_max.toFixed(1)} / mean {p.frp_mean.toFixed(1)} MW ·
             {' '}{Math.round(p.night_fraction * 100)}% at night · footprint {Math.round(p.extent_m)} m
-            <div style={{ marginTop: 6 }}>{p.detections && <Timeline detections={p.detections} />}</div>
-            <div style={{ fontSize: 12, color: 'var(--tt-text-muted)' }}>Dark bars = night passes, amber = day. Height = FRP.</div>
+            <div style={{ marginTop: 6 }}>{p.detections && <Timeline detections={p.detections} usualMax={p.baseline_known ? p.baseline_frp_p95 : null} />}</div>
+            <div style={{ fontSize: 12, color: 'var(--tt-text-muted)' }}>
+              Dark bars = night passes, amber = day. Height = FRP.{p.baseline_known && p.baseline_frp_p95 != null ? ' Dashed line = the highest power usual here (95th percentile of the last 365 days).' : ''}
+            </div>
           </Row>
 
           <ModelRow p={p} />

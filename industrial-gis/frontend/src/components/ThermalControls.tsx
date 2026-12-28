@@ -57,6 +57,13 @@ export function ThermalControls({ t }: { t: ThermalState }) {
                 {fresh && <span style={{ marginLeft: 6, color: fresh === 'live' ? '#15803d' : fresh === 'replay' ? '#6d28d9' : '#b45309', fontWeight: 700 }}>
                   {fresh === 'live' ? '● live' : fresh === 'replay' ? '● replay' : '● delayed'}</span>}
               </p>
+              <p data-testid="thermal-showing" style={{ margin: '0 0 6px', fontSize: 12.5 }}>
+                Showing <strong>{t.data ? t.data.features.length.toLocaleString() : '…'}</strong> on the map ·{' '}
+                {WINDOWS[t.windowIdx].label.toLowerCase()}
+                {t.data ? <> · {t.data.features.filter(f => f.properties.alert_level).length} alerting</> : null}
+                {t.classes.some(c => !t.active.has(c.id)) ? <> · {t.classes.length - t.active.size} class(es) hidden</> : null}
+                . Grey dots are routine heat, normal for that spot.
+              </p>
               <div role="group" aria-label="Thermal classes">
                 {t.classes.map(c => (
                   <label key={c.id} title={c.description} style={{ display: 'flex', gap: 6, alignItems: 'center', cursor: 'pointer', padding: '2px 0' }}>

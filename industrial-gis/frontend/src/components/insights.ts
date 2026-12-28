@@ -6,6 +6,17 @@ const SITE_TYPES: Record<string, string> = {
   brick_kiln: 'Brick kiln', landfill: 'Landfill', chemical_fertilizer: 'Chemical or fertiliser plant', factory_generic: 'Factory',
 };
 
+type RoutineProps = Pick<ThermalProperties, 'alert_level' | 'baseline_known' | 'baseline_active_fraction' | 'frp_z'>;
+
+/** Heat that is normal for this spot: the 365-day baseline saw it on at least 1 day in 5 and today is within 2 sd of usual,
+ * with no alert. Flares, furnaces and kilns are routine most days; they turn colourful again when they spike. */
+export function isRoutine(p: RoutineProps): boolean {
+  return !p.alert_level && !!p.baseline_known && (p.baseline_active_fraction ?? 0) >= ROUTINE_FRACTION && (p.frp_z ?? 0) < ROUTINE_Z;
+}
+export const ROUTINE_FRACTION = 0.2;
+export const ROUTINE_Z = 2;
+export const ROUTINE_COLOR = '#94a3b8';
+
 /** Human name of a facility kind from the merged facility database. */
 export function siteTypeLabel(kind: string | null | undefined): string | null {
   if (!kind) return null;

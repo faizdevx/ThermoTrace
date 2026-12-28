@@ -17,6 +17,9 @@ import type {
   ThermalStatus,
 } from '@/types/industrial';
 
+/** Crop and forest fires are most of what VIIRS sees; the map opens on industrial heat and they are one tick away. */
+export const HIDDEN_BY_DEFAULT: ThermalClassId[] = ['agricultural_burning', 'vegetation_fire'];
+
 export const WINDOWS: Array<{ label: string; hours: number | undefined }> = [
   { label: 'Last 24 h', hours: 24 },
   { label: 'Last 3 days', hours: 72 },
@@ -30,7 +33,7 @@ export function useThermal() {
   const [active, setActive] = useState<Set<ThermalClassId>>(new Set());
   const [alertsOnly, setAlertsOnly] = useState(false);
   const [minFrp, setMinFrp] = useState(0);
-  const [windowIdx, setWindowIdx] = useState(2);
+  const [windowIdx, setWindowIdx] = useState(0);
   const [data, setData] = useState<FeatureCollection<ThermalFeature> | null>(null);
   const [stats, setStats] = useState<ThermalStats | null>(null);
   const [status, setStatus] = useState<ThermalStatus | null>(null);
@@ -48,7 +51,7 @@ export function useThermal() {
     fetchThermalClasses()
       .then(r => {
         setClasses(r.classes);
-        setActive(new Set(r.classes.map(c => c.id)));
+        setActive(new Set(r.classes.map(c => c.id).filter(id => !HIDDEN_BY_DEFAULT.includes(id))));
       })
       .catch(() => { /* legend falls back to empty; data fetch reports the real error */ });
   }, []);

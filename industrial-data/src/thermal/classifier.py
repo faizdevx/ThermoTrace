@@ -11,6 +11,7 @@ supervised second opinion and README for validation status.
 from __future__ import annotations
 
 import math
+import re
 from dataclasses import dataclass
 
 import numpy as np
@@ -151,6 +152,7 @@ def classify_row(r: dict, month: int) -> Result:
 
 
 MINE_KIND = "mining_quarry"
+COAL_NAME = re.compile(r"\b(coal|colliery|collieries|lignite|ocp|opencast)\b", re.I)
 REFINABLE = ("industrial_persistent", "industrial_fire_candidate", "unmapped_persistent")
 
 
@@ -161,11 +163,13 @@ def refine_mining(cls: str, r: dict) -> tuple[str, str | None]:
     if cls not in REFINABLE:
         return cls, None
     on_site = bool(r.get("site_within"))
-    if on_site and r.get("site_kind") == MINE_KIND:
-        return "mining_coal_fire", "lies on a mapped mine or quarry, so mine activity or a coal-seam fire is the likely cause"
+    on_mine = on_site and r.get("site_kind") == MINE_KIND
     field = coalfield_at(r["lat"], r["lon"]) if "lat" in r and "lon" in r else None
-    if field and not on_site:
+    if field and (on_mine or not on_site):
         return "mining_coal_fire", f"inside the {field} coalfield, where underground coal-seam and mine fires burn for years"
+    if on_mine and COAL_NAME.search(str(r.get("site_name") or "")):
+        return "mining_coal_fire", "lies on a mapped coal mine, so mine activity or a coal-seam fire is the likely cause"
+    # most OSM mines and quarries outside the coalfields are stone, sand or laterite pits: keep the facility class
     return cls, None
 
 

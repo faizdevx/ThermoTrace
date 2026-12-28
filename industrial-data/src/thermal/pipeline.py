@@ -3,6 +3,7 @@ from __future__ import annotations
 
 import json
 import logging
+import os
 from dataclasses import dataclass, field
 from pathlib import Path
 
@@ -12,7 +13,7 @@ import pandas as pd
 import shapely
 
 from . import baseline as baseline_mod
-from . import classifier, landcover, sources
+from . import classifier, kilns, landcover, sources
 from .sites import SiteIndex
 
 logger = logging.getLogger(__name__)
@@ -54,6 +55,17 @@ def assign_state(src: pd.DataFrame, cache_dir: Path) -> pd.Series:
     return joined.set_index("cluster")["shapeName"].reindex(src.cluster).reset_index(drop=True)
 
 
+def drop_daytime_low_confidence(det: pd.DataFrame) -> tuple[pd.DataFrame, int]:
+    """Remove low-confidence daytime detections. NASA's VIIRS guide ties them to sun glint off solar panels, metal roofs
+    and bright surfaces; the 365-day baseline drops low-confidence pixels too. Returns (kept, removed count)."""
+    if det.empty or "confidence" not in det or "daynight" not in det:
+        return det, 0
+    bad = det["confidence"].eq("low") & det["daynight"].eq("D")
+    if bad.any():
+        logger.info("dropped %d low-confidence daytime detections (likely glint)", int(bad.sum()))
+    return det[~bad].reset_index(drop=True), int(bad.sum())
+
+
 def stable_ids(src: pd.DataFrame) -> list[str]:
     """Id from the ~1 km grid cell of the FRP-weighted centroid, so a source keeps its id across runs
     (cluster numbers change every run). Collisions inside one run get a deterministic suffix."""
@@ -83,6 +95,9 @@ def analyse(
         return Analysis(det, pd.DataFrame(), {"detections": 0, "sources": 0})
     if clip:
         det = clip_to_india(det, cache_dir)
+    det, glint = drop_daytime_low_confidence(det)
+    if det.empty:
+        return Analysis(det, pd.DataFrame(), {"detections": 0, "sources": 0, "filtered_daytime_low_confidence": glint})
     det = sources.cluster_detections(det)
     src = sources.summarise(det, window_days)
 
@@ -98,6 +113,9 @@ def analyse(
         for col, val in (("site_ref", None), ("site_name", None), ("site_kind", None),
                          ("site_distance_m", np.nan), ("site_within", False), ("site_continuous", 0.0)):
             src[col] = val
+
+    if os.getenv("THERMAL_KILNS", "true").lower() in ("1", "true", "yes"):
+        src = kilns.attach(src, kilns.load_index())
 
     if use_landcover:
         lc = landcover.sample_many(src[["lat", "lon"]], cache_dir / "landcover_cache.json")
@@ -132,7 +150,7 @@ def analyse(
         except Exception as exc:          # a comparison, not the classification: never fail a cycle over it
             logger.warning("state change skipped: %s", exc)
     summary = {
-        "detections": int(len(det)), "sources": int(len(src)),
+        "detections": int(len(det)), "sources": int(len(src)), "filtered_daytime_low_confidence": glint,
         "window_days": window_days, "analysed_month": month,
         "by_class": src.thermal_class.value_counts().to_dict(),
         "detections_by_class": det.thermal_class.value_counts().to_dict(),

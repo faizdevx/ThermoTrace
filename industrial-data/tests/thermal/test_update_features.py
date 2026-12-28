@@ -18,11 +18,11 @@ def _row(**kw):
     return {**base, **kw}
 
 
-def test_heat_on_a_mapped_mine_becomes_mine_fire_and_says_why():
+def test_heat_on_a_mapped_coal_mine_becomes_mine_fire_and_says_why():
     out = classifier.classify_sources(pd.DataFrame([_row()]), month=6).iloc[0]
     assert out.thermal_class == "mining_coal_fire"
     assert out.thermal_label == "Mine or coal-seam fire"
-    assert "mine or quarry" in out.reasons[0]
+    assert "coal mine" in out.reasons[0]
     assert "industrial_fire_candidate" in out.class_scores         # rule scores kept: alerting on P(fire) is unchanged
 
 
@@ -106,3 +106,40 @@ def test_expected_by_state_sums_the_monthly_profile(tmp_path):
     states = gpd.GeoDataFrame({"shapeName": ["S"]}, geometry=[box(80, 20, 81, 21)], crs=4326)
     out = change.expected_by_state(base, states)
     assert out == {"S": [0.2] * 12}                         # the third cell lies outside every state
+
+
+def test_a_stone_quarry_outside_the_coalfields_keeps_its_industrial_class():
+    out = classifier.classify_sources(pd.DataFrame([_row(site_name="Granite quarry")]), month=6).iloc[0]
+    assert out.thermal_class in ("industrial_persistent", "industrial_fire_candidate")
+    unnamed = classifier.classify_sources(pd.DataFrame([_row(site_name=None)]), month=6).iloc[0]
+    assert unnamed.thermal_class != "mining_coal_fire"
+
+
+def test_low_confidence_daytime_detections_are_dropped_as_glint():
+    from src.thermal.pipeline import drop_daytime_low_confidence
+    det = pd.DataFrame({"confidence": ["low", "low", "nominal", "high"], "daynight": ["D", "N", "D", "D"], "frp": [1.0] * 4})
+    kept, dropped = drop_daytime_low_confidence(det)
+    assert dropped == 1 and list(zip(kept.confidence, kept.daynight)) == [("low", "N"), ("nominal", "D"), ("high", "D")]
+
+
+def test_unmapped_source_on_an_inventoried_kiln_is_matched_to_it():
+    from src.thermal import kilns
+    from src.thermal.sites import SiteIndex
+    index = SiteIndex(pd.DataFrame({"ref": ["kiln:BKI-9"], "name": ["Brick kiln (zigzag kiln)"], "kind": ["brick_kiln"],
+                                    "lat": [26.0], "lon": [81.0], "radius_m": [kilns.KILN_RADIUS_M]}))
+    src = pd.DataFrame({"lat": [26.003, 26.2, 26.0, 26.001], "lon": [81.0] * 4, "site_within": [False, False, True, False],
+                        "n_days": [3, 3, 3, 1],
+                        "site_ref": [None, None, "osm:7", None], "site_name": [None, None, "Sugar mill", None],
+                        "site_kind": [None, None, "factory_generic", None], "site_distance_m": [None, None, 50.0, None],
+                        "site_continuous": [0.0, 0.0, 0.3, 0.0]})
+    out = kilns.attach(src, index)
+    assert out.loc[0, "site_ref"] == "kiln:BKI-9" and bool(out.loc[0, "site_within"]) and out.loc[0, "site_kind"] == "brick_kiln"
+    assert not bool(out.loc[1, "site_within"])                          # 22 km away
+    assert out.loc[2, "site_ref"] == "osm:7"                            # an already mapped facility is kept
+    assert not bool(out.loc[3, "site_within"])                          # one day of heat is not a kiln
+
+
+def test_bundled_kiln_inventory_loads():
+    from src.thermal import kilns
+    index = kilns.load_index()
+    assert index is not None and len(index.sites) > 20000

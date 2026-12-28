@@ -510,6 +510,17 @@ Code: see `LICENSE`. Data: © OpenStreetMap contributors (ODbL 1.0); NASA FIRMS 
 | **3D Globe** | The same sources as columns whose height grows with fire power, on NASA satellite imagery. Opens on Blue Marble; daily true colour, night lights, streets and terrain relief are one click away. |
 | **Dashboard** | Alerts today, source totals, industrial share, the **daily digest**, **compared with the same month last year**, class mix over time, top states, the model card and **How reliable is this?** (below). *Newest detection* also says when the data was last checked, so a quiet night does not look like a frozen site. |
 
+### Realism update (late December 2026)
+
+| Change | What it does | Where |
+|---|---|---|
+| Opens on the real daily picture | The map starts on the last 24 hours with crop and forest fires hidden, and says what it is showing ("Showing 31 on the map · last 24 h · 4 alerting · 2 class(es) hidden"). The 3-day and full window and the hidden classes are one click away. | `useThermal.ts`, `ThermalControls.tsx` |
+| Routine heat in grey | A source is routine when its 365-day baseline saw heat there on at least 1 day in 5, today is within 2 sd of usual and it has no alert. Flares, furnaces and kilns are drawn as small grey dots and become coloured again when they spike. This is the same idea as NASA FIRMS's provisional Static Thermal Anomalies mask, which has no download yet, built from our own baseline. | `insights.ts` (`isRoutine`), `MapView.tsx` |
+| Dots scaled to zoom | At country zoom dots are capped at 8 px so a 375 m pixel no longer covers a district. | `MapView.tsx` |
+| Brick kiln matching | 22,459 kilns from the open IGP brick-kiln inventory (APAD Asset Data, CC BY 4.0) are matched to sources with no mapped facility that burned on 2 or more days. One-off heat next to a kiln stays a crop fire. | `industrial-data/src/thermal/kilns.py`, `industrial-data/reference/` |
+| Daytime glint filter | Low-confidence daytime detections are dropped before clustering; NASA's VIIRS guide ties them to sun glint off solar panels, metal roofs and bright ground. The count removed is in the run summary (`filtered_daytime_low_confidence`). | `pipeline.py` |
+| Coal fires only where there is coal | "Mine or coal-seam fire" now needs a coalfield or a mine whose name says coal, colliery, lignite or opencast. Heat at stone, sand and laterite quarries keeps its industrial class. | `classifier.py` (`refine_mining`) |
+
 ### December 2026 update
 
 | Feature | What it does | Where |

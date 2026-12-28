@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { alertExplanation, changeTone, siteTypeLabel } from '@/components/insights';
+import { alertExplanation, changeTone, isRoutine, siteTypeLabel } from '@/components/insights';
 
 const base = {
   alert_level: 'high' as const, thermal_class: 'industrial_fire_candidate' as const, n_days: 1, frp_max: 62,
@@ -53,5 +53,16 @@ describe('changeTone', () => {
     expect(changeTone({ state: 'A', observed: 10, expected: 10, ratio: 1 })).toBe('usual');
     expect(changeTone({ state: 'A', observed: 2, expected: 10, ratio: 0.2 })).toBe('quieter');
     expect(changeTone({ state: 'A', observed: 9, expected: 1, ratio: null })).toBe('new');
+  });
+});
+
+describe('isRoutine', () => {
+  const base = { alert_level: null, baseline_known: true, baseline_active_fraction: 0.5, frp_z: 0.4 };
+  it('marks frequent heat at its usual level as routine', () => { expect(isRoutine(base)).toBe(true); });
+  it('keeps spikes, alerts, rare spots and unknown history colourful', () => {
+    expect(isRoutine({ ...base, frp_z: 3 })).toBe(false);
+    expect(isRoutine({ ...base, alert_level: 'watch' })).toBe(false);
+    expect(isRoutine({ ...base, baseline_active_fraction: 0.05 })).toBe(false);
+    expect(isRoutine({ ...base, baseline_known: false })).toBe(false);
   });
 });

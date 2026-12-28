@@ -26,7 +26,7 @@ SITE = "https://faizdevx.github.io/ThermoTrace/"
 # ThermalCards, globeData, staticApi.filterSources); everything else is fetched from sources_detail.json when a source is opened
 LIST_FIELDS = ["source_id", "thermal_class", "thermal_label", "class_confidence", "frp_max", "frp_mean", "frp_total", "alert_level",
                "alert_text", "first_seen", "last_seen", "n_days", "n_detections", "site_ref", "site_name", "site_kind", "site_within", "state",
-               "baseline_scope", "baseline_known", "frp_z"]
+               "baseline_scope", "baseline_known", "baseline_active_fraction", "frp_z"]
 
 
 

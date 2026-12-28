@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
+import { isRoutine, ROUTINE_COLOR } from './insights';
 import L from 'leaflet';
 import 'leaflet/dist/leaflet.css';
 import 'leaflet.markercluster/dist/MarkerCluster.css';
@@ -126,8 +127,10 @@ interface MapViewProps {
   showSites?: boolean;
 }
 
-export function thermalRadius(frpMax: number): number {
-  return Math.min(18, Math.max(4, 3.5 + 1.7 * Math.sqrt(Math.max(frpMax, 0))));
+export function thermalRadius(frpMax: number, zoom = 10): number {
+  // at country zoom a 375 m pixel drawn as an 18 px disc covers a district, so cap it
+  const cap = zoom < 6 ? 8 : zoom < 8 ? 12 : 18;
+  return Math.min(cap, Math.max(4, 3.5 + 1.7 * Math.sqrt(Math.max(frpMax, 0))));
 }
 
 export function MapView({
@@ -302,19 +305,20 @@ export function MapView({
     const ordered = [...incoming.values()].sort((a, b) => a.properties.frp_max - b.properties.frp_max);
     for (const f of ordered) {
       const p = f.properties;
-      const sig = `${p.last_seen}|${p.thermal_class}|${p.frp_max}|${p.alert_level}|${p.n_days}`;
+      const routine = isRoutine(p);
+      const sig = `${p.last_seen}|${p.thermal_class}|${p.frp_max}|${p.alert_level}|${p.n_days}|${routine}|${zoomLevel < 6 ? 0 : zoomLevel < 8 ? 1 : 2}`;
       const prev = existing.get(p.source_id);
       if (prev && prev.sig === sig) continue;
       if (prev) layer.removeLayer(prev.marker);
-      const color = thermalColors[p.thermal_class] ?? '#64748b';
+      const color = routine ? ROUTINE_COLOR : thermalColors[p.thermal_class] ?? '#64748b';
       const [lon, lat] = f.geometry.coordinates;
       const marker = L.circleMarker([lat, lon], {
-        renderer, pane: 'thermal', radius: thermalRadius(p.frp_max), color: p.alert_level ? '#7f1d1d' : '#ffffff',
-        weight: p.alert_level ? 3 : 1, fillColor: color, fillOpacity: 0.75,
+        renderer, pane: 'thermal', radius: routine ? 3 : thermalRadius(p.frp_max, zoomLevel), color: p.alert_level ? '#7f1d1d' : '#ffffff',
+        weight: p.alert_level ? 3 : 1, fillColor: color, fillOpacity: routine ? 0.55 : 0.75,
       });
       marker.bindTooltip(
         // Leaflet tooltips are HTML: names come from OSM/WRI and are escaped
-        escapeHtml(`${p.thermal_label} - ${p.frp_max.toFixed(1)} MW max, ${p.n_days} day(s)${p.site_within && p.site_name ? ` - ${p.site_name}` : ''}`),
+        escapeHtml(`${routine ? 'Routine: ' : ''}${p.thermal_label} - ${p.frp_max.toFixed(1)} MW max, ${p.n_days} day(s)${p.site_within && p.site_name ? ` - ${p.site_name}` : ''}`),
         { sticky: true });
       marker.on('click', () => onSelectThermalRef.current?.(p.source_id));
       layer.addLayer(marker);

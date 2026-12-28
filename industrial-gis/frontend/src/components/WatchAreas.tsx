@@ -69,7 +69,7 @@ export function WatchAreas({ viewportBbox, alerts, refreshKey, onShow, onOpenSou
   const bbox = parseBbox(viewportBbox);
 
   return (
-    <div data-testid="watch-areas">
+    <div data-testid="watch-areas" style={{ maxWidth: 210 }}>
       <p style={{ fontSize: 12, fontWeight: 700, textTransform: 'uppercase', letterSpacing: '0.1em', color: 'var(--tt-text-muted)', margin: '8px 0 4px' }}>My areas</p>
       {areas.length === 0 && <p style={muted}>Save the area on screen to see what is new there each time you come back.</p>}
       {areas.map(area => {

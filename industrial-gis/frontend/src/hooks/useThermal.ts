@@ -28,14 +28,43 @@ export const WINDOWS: Array<{ label: string; hours: number | undefined }> = [
   { label: 'All (window)', hours: undefined },
 ];
 
+/** One-click views. The map opens on the last one the visitor used (saved in this browser). */
+export type PresetId = 'today' | 'everything' | 'alerts';
+interface ViewState { windowIdx: number; hidden: ThermalClassId[]; alertsOnly: boolean; minFrp: number }
+export const PRESETS: Array<{ id: PresetId; label: string; hint: string; view: ViewState }> = [
+  { id: 'today', label: "Today's industrial heat", hint: 'Last 24 h, crop and forest fires hidden',
+    view: { windowIdx: 0, hidden: HIDDEN_BY_DEFAULT, alertsOnly: false, minFrp: 0 } },
+  { id: 'everything', label: 'Everything (14 days)', hint: 'All heat VIIRS saw in the window, crop and forest fires included',
+    view: { windowIdx: 2, hidden: [], alertsOnly: false, minFrp: 0 } },
+  { id: 'alerts', label: 'Alerts only', hint: 'Only sources with an open alert, whole window',
+    view: { windowIdx: 2, hidden: [], alertsOnly: true, minFrp: 0 } },
+];
+const VIEW_KEY = 'tt-thermal-view';
+
+export function loadView(store: Pick<Storage, 'getItem'> | null = typeof localStorage === 'undefined' ? null : localStorage): ViewState {
+  try {
+    const v = JSON.parse(store?.getItem(VIEW_KEY) ?? 'null') as Partial<ViewState> | null;
+    if (v && Number.isInteger(v.windowIdx) && v.windowIdx! >= 0 && v.windowIdx! < WINDOWS.length && Array.isArray(v.hidden)) {
+      return { windowIdx: v.windowIdx!, hidden: v.hidden, alertsOnly: !!v.alertsOnly, minFrp: Number(v.minFrp) || 0 };
+    }
+  } catch { /* fall through to the default */ }
+  return PRESETS[0].view;
+}
+
+function sameView(a: ViewState, b: ViewState): boolean {
+  return a.windowIdx === b.windowIdx && a.alertsOnly === b.alertsOnly && a.minFrp === b.minFrp
+    && a.hidden.length === b.hidden.length && a.hidden.every(h => b.hidden.includes(h));
+}
+
 /** State + data for the thermal overlay. Stale responses are dropped; filters survive refreshes. */
 export function useThermal() {
   const [enabled, setEnabled] = useState(true);
   const [classes, setClasses] = useState<ThermalClassInfo[]>([]);
   const [active, setActive] = useState<Set<ThermalClassId>>(new Set());
-  const [alertsOnly, setAlertsOnly] = useState(false);
-  const [minFrp, setMinFrp] = useState(0);
-  const [windowIdx, setWindowIdx] = useState(0);
+  const [saved] = useState(loadView);
+  const [alertsOnly, setAlertsOnly] = useState(saved.alertsOnly);
+  const [minFrp, setMinFrp] = useState(saved.minFrp);
+  const [windowIdx, setWindowIdx] = useState(saved.windowIdx);
   const [data, setData] = useState<FeatureCollection<ThermalFeature> | null>(null);
   const [stats, setStats] = useState<ThermalStats | null>(null);
   const [status, setStatus] = useState<ThermalStatus | null>(null);
@@ -54,7 +83,7 @@ export function useThermal() {
     fetchThermalClasses()
       .then(r => {
         setClasses(r.classes);
-        setActive(new Set(r.classes.map(c => c.id).filter(id => !HIDDEN_BY_DEFAULT.includes(id))));
+        setActive(new Set(r.classes.map(c => c.id).filter(id => !saved.hidden.includes(id))));
       })
       .catch(() => { /* legend falls back to empty; data fetch reports the real error */ });
   }, []);
@@ -113,6 +142,20 @@ export function useThermal() {
       });
   }, [selectedId, refreshToken]);
 
+  // remember the view for the next visit (only once the class list is known, so "hidden" is meaningful)
+  const view = useMemo<ViewState>(() => ({ windowIdx, alertsOnly, minFrp,
+    hidden: classes.filter(c => !active.has(c.id)).map(c => c.id) }), [windowIdx, alertsOnly, minFrp, classes, active]);
+  useEffect(() => {
+    if (!classes.length) return;
+    try { localStorage.setItem(VIEW_KEY, JSON.stringify(view)); } catch { /* private mode */ }
+  }, [view, classes.length]);
+  const preset = useMemo<PresetId | null>(() => PRESETS.find(p => sameView(p.view, view))?.id ?? null, [view]);
+  const applyPreset = useCallback((id: PresetId) => {
+    const p = PRESETS.find(x => x.id === id)!.view;
+    setWindowIdx(p.windowIdx); setAlertsOnly(p.alertsOnly); setMinFrp(p.minFrp);
+    setActive(new Set(classes.map(c => c.id).filter(c => !p.hidden.includes(c))));
+  }, [classes]);
+
   const refresh = useCallback(() => setRefreshToken(t => t + 1), []);
   const toggleClass = useCallback((id: ThermalClassId) => {
     setActive(prev => {
@@ -136,6 +179,6 @@ export function useThermal() {
   return {
     enabled, setEnabled, classes, active, toggleClass, alertsOnly, setAlertsOnly, minFrp, setMinFrp,
     windowIdx, setWindowIdx, data, stats, status, conditions, error, loading, selectedId, selected, selectedGone,
-    select, refresh, filters,
+    select, refresh, filters, preset, applyPreset,
   };
 }

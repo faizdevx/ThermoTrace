@@ -1,7 +1,7 @@
 import { Icon } from '@/components/Icon';
 import { useState } from 'react';
 import { thermalExportUrl } from '@/services/api';
-import { WINDOWS, type useThermal } from '@/hooks/useThermal';
+import { PRESETS, WINDOWS, type useThermal } from '@/hooks/useThermal';
 import type { InsatSummary } from '@/types/industrial';
 import { formatAge } from '@/components/LiveStatus';
 import { useNarrow } from '@/hooks/useNarrow';
@@ -64,12 +64,29 @@ export function ThermalControls({ t }: { t: ThermalState }) {
                 {fresh && <span style={{ marginLeft: 6, color: fresh === 'live' ? '#15803d' : fresh === 'replay' ? '#6d28d9' : '#b45309', fontWeight: 700 }}>
                   {fresh === 'live' ? '● live' : fresh === 'replay' ? '● replay' : '● delayed'}</span>}
               </p>
+              <div role="group" aria-label="Quick views" style={{ display: 'flex', flexWrap: 'wrap', gap: 5, margin: '2px 0 8px' }}>
+                {PRESETS.map(p => {
+                  const on = t.preset === p.id;
+                  return (
+                    <button key={p.id} type="button" aria-pressed={on} title={p.hint} onClick={() => t.applyPreset(p.id)}
+                            style={{ padding: '4px 10px', borderRadius: 99, fontSize: 12.5, fontWeight: 600, cursor: 'pointer', fontFamily: 'inherit',
+                                     border: `1px solid ${on ? '#1d4ed8' : 'var(--tt-border-strong)'}`, background: on ? '#1d4ed8' : '#fff',
+                                     color: on ? '#fff' : 'var(--tt-text)' }}>
+                      {p.label}
+                    </button>
+                  );
+                })}
+                {t.preset === null && <span style={{ fontSize: 12, color: 'var(--tt-text-muted)', alignSelf: 'center' }}>Custom view</span>}
+              </div>
               <p data-testid="thermal-showing" style={{ margin: '0 0 6px', fontSize: 12.5 }}>
                 Showing <strong>{t.data ? t.data.features.length.toLocaleString() : '…'}</strong> on the map ·{' '}
                 {WINDOWS[t.windowIdx].label.toLowerCase()}
                 {t.data ? <> · {t.data.features.filter(f => f.properties.alert_level).length} alerting</> : null}
                 {t.classes.some(c => !t.active.has(c.id)) ? <> · {t.classes.length - t.active.size} class(es) hidden</> : null}
                 . Grey dots are routine heat, normal for that spot.
+                {t.preset !== 'everything' && <> Want all of it? Press <strong>Everything</strong>.</>}
+                {(t.active.has('agricultural_burning') || t.active.has('vegetation_fire')) &&
+                  <> Coloured squares are many crop or forest fires in one area; zoom in to see each one.</>}
               </p>
               <p data-testid="insat-status" style={{ margin: '0 0 6px', fontSize: 12, color: 'var(--tt-text-muted)' }}>
                 {insatLine(t.status?.summary?.insat)}
@@ -86,13 +103,13 @@ export function ThermalControls({ t }: { t: ThermalState }) {
               </div>
               <div style={{ marginTop: 8, display: 'grid', gap: 6 }}>
                 <label>
-                  Activity window{' '}
+                  Time range{' '}
                   <select id="thermal-window" value={t.windowIdx} onChange={e => t.setWindowIdx(Number(e.target.value))}>
                     {WINDOWS.map((w, i) => <option key={w.label} value={i}>{w.label}</option>)}
                   </select>
                 </label>
                 <label>
-                  Min. power: <strong>{t.minFrp} MW</strong>
+                  Minimum fire power: <strong>{t.minFrp} MW</strong>
                   <input id="thermal-minfrp" type="range" min={0} max={100} step={5} value={t.minFrp}
                          onChange={e => t.setMinFrp(Number(e.target.value))} style={{ width: '100%' }} />
                 </label>

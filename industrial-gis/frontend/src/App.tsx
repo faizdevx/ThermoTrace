@@ -37,6 +37,7 @@ import {
 } from '@/services/api';
 import { useDebouncedCallback } from '@/hooks/useDebounce';
 import { useLiveUpdates } from '@/hooks/useLiveUpdates';
+import { WatchAreas } from '@/components/WatchAreas';
 import { useSyncStatus } from '@/hooks/useSyncStatus';
 import { geometryBounds, INDIA_BOUNDS, mergeBounds } from '@/utils/geo';
 import type {
@@ -625,6 +626,7 @@ export default function App() {
             thermalColors={thermalColors}
             selectedThermalId={thermal.selectedId}
             onSelectThermal={thermal.select}
+            conditions={thermal.enabled ? thermal.conditions : null}
           />
           <ThermalControls t={thermal} />
 
@@ -665,6 +667,8 @@ export default function App() {
               title={`Districts load when zoomed in (zoom ≥ ${DISTRICT_MIN_ZOOM}) or when a state is selected`}>
               <input id="toggle-districts" type="checkbox" checked={showDistricts} onChange={e => setShowDistricts(e.target.checked)} /> Districts
             </label>
+            <WatchAreas viewportBbox={viewport?.bbox ?? null} alerts={alerts.alerts} refreshKey={thermal.status}
+                        onShow={requestFit} onOpenSource={thermal.select} />
             </div>
           </div>
 
@@ -731,6 +735,8 @@ export default function App() {
         gone={thermal.selectedGone}
         onClose={() => thermal.select(null)}
         insat={thermal.status?.summary?.insat}
+        conditions={thermal.selected ? thermal.conditions?.sources[thermal.selected.properties.source_id] : undefined}
+        conditionsNote={thermal.conditions?.note}
       />
       <AlertInbox alerts={alerts} open={showInbox} onClose={() => setShowInbox(false)}
         onLocate={a => { thermal.select(a.source_id); setShowInbox(false); }} />

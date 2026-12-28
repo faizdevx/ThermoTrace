@@ -285,6 +285,14 @@ export interface ThermalStats {
   backend: string;
 }
 
+/** Wind and modelled smoke at a source (backend/app/services/conditions.py, Open-Meteo). */
+export interface SourceConditions {
+  wind_kmh: number | null; wind_gust_kmh: number | null; wind_from_deg: number | null; drift_to_deg: number | null; drift: string | null;
+  pm2_5: number | null; pm10: number | null; co: number | null; pm2_5_band: string | null; time: string | null;
+}
+export interface Conditions { available: boolean; as_of?: string; plume_km?: number; source?: string; note?: string; sources: Record<string, SourceConditions> }
+export interface StateFeed { state: string; file: string; alerts: number; items: number }
+
 /** INSAT-3DR/3DS corroboration from the refresh cycle (industrial-data/src/thermal/insat.py). */
 export interface InsatSummary {
   available: boolean; note?: string; pixels?: number; granules?: number; radius_km?: number; window_hours?: number;

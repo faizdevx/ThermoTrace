@@ -510,6 +510,16 @@ Code: see `LICENSE`. Data: © OpenStreetMap contributors (ODbL 1.0); NASA FIRMS 
 | **3D Globe** | The same sources as columns whose height grows with fire power, on NASA satellite imagery. Opens on Blue Marble; daily true colour, night lights, streets and terrain relief are one click away. |
 | **Dashboard** | Alerts today, source totals, industrial share, the **daily digest**, **compared with the same month last year**, class mix over time, top states, the model card and **How reliable is this?** (below). *Newest detection* also says when the data was last checked, so a quiet night does not look like a frozen site. |
 
+### Area subscriptions, wind and smoke
+
+| Feature | What it does | Where |
+|---|---|---|
+| Wind and smoke | For every open alert and possible industrial or mine fire, the current 10 m wind and the modelled PM2.5, PM10 and carbon monoxide from Open-Meteo (free, no key). The source panel says where the smoke drifts ("smoke drifts to the south-east at 13 km/h, about 10 km in 47 min") and how the air is nearby, using India's AQI bands for PM2.5. The map draws a dashed wedge for the next 10 km downwind. Air quality is the Copernicus CAMS model on a roughly 40 km grid: it describes the area, not the plant gate. | `backend/app/services/conditions.py`, `GET /thermal/conditions`, `MapView.tsx`, `ThermalDetails.tsx` |
+| Watch areas | "Watch this view" in the Layers panel saves the area on screen in the browser (up to 10, no account). Each area shows its open alerts and new fires from the last 24 h, highlights what is new since you last marked it seen, and can raise a browser notification while a tab is open. | `WatchAreas.tsx`, `watchAreaStore.ts` |
+| State RSS feeds | The live site publishes one feed per state with its open alerts and its new possible industrial or mine fires, each with the current wind. Items have stable ids, so a feed reader, or a Slack or email RSS app, reports each one once. Pick a state under "My areas". | `deploy/pages/crawl.py` (`state_feeds`), `/data/feeds/<state>.xml` |
+
+The live site is static, so there is no server to send email or Telegram messages; RSS is how alerts reach people who are not looking at the map.
+
 ### Second satellite: ISRO INSAT-3DR / INSAT-3DS
 
 The refresh cycle also reads ISRO's active-fire product from MOSDAC (`3RIMG_L2P_FIR` from INSAT-3DR and `3SIMG_L2P_FIR` from INSAT-3DS): one KML file every 30 minutes, usually about an hour behind real time. A geostationary pixel is about 4 km wide, too coarse to name a factory, so INSAT does not create sources. It corroborates them:

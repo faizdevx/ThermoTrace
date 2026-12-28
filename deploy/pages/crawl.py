@@ -6,7 +6,9 @@ from __future__ import annotations
 
 import json
 import os
+import re
 import sys
+import unicodedata
 from datetime import datetime, timedelta
 from pathlib import Path
 
@@ -18,7 +20,7 @@ FILES = {
     "thermal/stats.json": "/thermal/stats", "thermal/stats_h24.json": "/thermal/stats?hours=24", "thermal/stats_h72.json": "/thermal/stats?hours=72",
     "facilities.json": "/facilities?limit=20000", "boundaries_states.json": "/boundaries/states", "boundaries_india.json": "/boundaries/india",
     "dashboard.json": "/dashboard", "alerts.json": "/alerts", "statistics.json": "/statistics", "filter_options.json": "/filters/options",
-    "thermal/digest.json": "/thermal/digest", "thermal/validation.json": "/thermal/validation",
+    "thermal/digest.json": "/thermal/digest", "thermal/validation.json": "/thermal/validation", "thermal/conditions.json": "/thermal/conditions",
 }
 SITE = "https://faizdevx.github.io/ThermoTrace/"
 
@@ -96,6 +98,57 @@ def rss(digest: dict) -> str:
 """
 
 
+def plain(name: str) -> str:
+    """'Chhattīsgarh' and 'Chhattisgarh' (boundary file vs facility data) are one state."""
+    return unicodedata.normalize("NFKD", name).encode("ascii", "ignore").decode().strip()
+
+
+def slug(name: str) -> str:
+    return re.sub(r"[^a-z0-9]+", "-", plain(name).lower()).strip("-")
+
+
+def state_feeds(features: list[dict], alerts: list[dict], conditions: dict | None = None, hours: int = 24) -> dict[str, dict]:
+    """One RSS feed per state: its open alerts and its possible industrial or mine fires first seen in the last day.
+    Returns {slug: {"state", "xml", "alerts", "items"}}; a feed reader subscribed to a state gets each item once (stable guids)."""
+    from email.utils import format_datetime
+    from xml.sax.saxutils import escape
+    wind = (conditions or {}).get("sources", {})
+    newest = max((f["properties"].get("last_seen") or "" for f in features), default="")
+    cutoff = datetime.fromisoformat(newest.replace("Z", "+00:00")) - timedelta(hours=hours) if newest else None
+    items: dict[str, list[tuple[str, str, str, str]]] = {}
+    for a in alerts:
+        if a.get("status", "open") != "open" or not a.get("state") or a.get("is_test"):
+            continue
+        extra = wind.get(a["source_id"], {}).get("drift")
+        text = a.get("summary", "") + (f". Wind now: {extra}." if extra else "")
+        items.setdefault(plain(a["state"]), []).append((f"alert-{a['alert_id']}", a.get("created_at") or a.get("last_seen") or newest,
+                                                 f"{a['severity'].upper()} alert: {a.get('site_name') or 'unmapped location'}", text))
+    for f in features:
+        p = f["properties"]
+        if p.get("thermal_class") not in ("industrial_fire_candidate", "mining_coal_fire") or not p.get("state") or not p.get("first_seen"):
+            continue
+        first = datetime.fromisoformat(p["first_seen"].replace("Z", "+00:00"))
+        if cutoff and first < cutoff:
+            continue
+        where = p.get("site_name") if p.get("site_within") and p.get("site_name") else "unmapped location"
+        extra = wind.get(p["source_id"], {}).get("drift")
+        items.setdefault(plain(p["state"]), []).append((f"source-{p['source_id']}", p["first_seen"], f"New heat: {p['thermal_label']} - {where}",
+            f"{p['thermal_label']} at {where}, {p['state']}: peak {p['frp_max']:.0f} MW, first seen {p['first_seen'][:16].replace('T', ' ')} UTC"
+            + (f". Wind now: {extra}." if extra else "")))
+    out = {}
+    for state, rows in items.items():
+        rows.sort(key=lambda r: r[1], reverse=True)
+        body = "".join(
+            f"<item><title>{escape(t)}</title><link>{SITE}</link><guid isPermaLink=\"false\">thermotrace-{escape(g)}</guid>"
+            f"<pubDate>{format_datetime(datetime.fromisoformat(when.replace('Z', '+00:00')))}</pubDate><description>{escape(d)}</description></item>\n"
+            for g, when, t, d in rows[:50])
+        xml = (f'<?xml version="1.0" encoding="UTF-8"?>\n<rss version="2.0"><channel>\n<title>ThermoTrace - {escape(state)}</title>'
+               f"<link>{SITE}</link>\n<description>Open alerts and new possible industrial or mine fires in {escape(state)}, "
+               f"from NASA FIRMS, updated every 15 minutes</description>\n{body}</channel></rss>\n")
+        out[slug(state)] = {"state": state, "xml": xml, "alerts": sum(g.startswith("alert-") for g, *_ in rows), "items": len(rows)}
+    return out
+
+
 def main(out: Path, api: str) -> int:
     out.mkdir(parents=True, exist_ok=True)
     s = requests.Session()
@@ -149,6 +202,16 @@ def main(out: Path, api: str) -> int:
     if digest.exists() and (d := json.loads(digest.read_text(encoding="utf-8"))).get("available"):
         (out / "feed.xml").write_text(rss(d), encoding="utf-8")
         print("feed.xml                     1 item")
+    cond_file = out / "thermal" / "conditions.json"
+    cond = json.loads(cond_file.read_text(encoding="utf-8")) if cond_file.exists() else None
+    feeds = state_feeds(features, alerts, cond)
+    (out / "feeds").mkdir(exist_ok=True)
+    for name, f in feeds.items():
+        (out / "feeds" / f"{name}.xml").write_text(f["xml"], encoding="utf-8")
+    index = sorted(({"state": f["state"], "file": f"feeds/{name}.xml", "alerts": f["alerts"], "items": f["items"]} for name, f in feeds.items()),
+                   key=lambda r: r["state"])
+    (out / "feeds" / "index.json").write_text(json.dumps({"feeds": index}), encoding="utf-8")
+    print(f"feeds/*.xml                  {len(feeds)} state feeds")
     if failed:
         print("FAILED:", *failed, sep="\n  ")
     # the thermal layer is the site; without it there is nothing worth publishing

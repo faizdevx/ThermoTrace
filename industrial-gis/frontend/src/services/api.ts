@@ -233,6 +233,16 @@ export function fetchDigest(signal?: AbortSignal): Promise<import('@/types/indus
   return requestJson('/thermal/digest', { signal });
 }
 
+export function fetchConditions(signal?: AbortSignal): Promise<import('@/types/industrial').Conditions> {
+  return requestJson('/thermal/conditions', { signal });
+}
+
+/** Per-state RSS feeds; the crawler writes them for the static site only. */
+export function fetchFeeds(signal?: AbortSignal): Promise<{ feeds: import('@/types/industrial').StateFeed[] }> {
+  if (!STATIC_DATA) return Promise.resolve({ feeds: [] });
+  return requestJson('/feeds', { signal });
+}
+
 export function fetchValidation(signal?: AbortSignal): Promise<import('@/types/industrial').Validation> {
   return requestJson('/thermal/validation', { signal });
 }

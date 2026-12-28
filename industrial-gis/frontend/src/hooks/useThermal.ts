@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import {
   ApiError,
+  fetchConditions,
   fetchThermalClasses,
   fetchThermalSource,
   fetchThermalSources,
@@ -8,6 +9,7 @@ import {
   fetchThermalStatus,
 } from '@/services/api';
 import type {
+  Conditions,
   FeatureCollection,
   ThermalClassId,
   ThermalClassInfo,
@@ -37,6 +39,7 @@ export function useThermal() {
   const [data, setData] = useState<FeatureCollection<ThermalFeature> | null>(null);
   const [stats, setStats] = useState<ThermalStats | null>(null);
   const [status, setStatus] = useState<ThermalStatus | null>(null);
+  const [conditions, setConditions] = useState<Conditions | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [loading, setLoading] = useState(true);
   const [selectedId, setSelectedId] = useState<string | null>(null);
@@ -91,6 +94,14 @@ export function useThermal() {
     return () => controller.abort();
   }, [enabled, classes.length, filters, active.size, refreshToken]);
 
+  // wind and smoke: once per refresh, independent of the filters; failure just hides the plume and the panel row
+  useEffect(() => {
+    if (!enabled) return;
+    const controller = new AbortController();
+    fetchConditions(controller.signal).then(setConditions).catch(() => { /* optional layer */ });
+    return () => controller.abort();
+  }, [enabled, refreshToken]);
+
   // keep an open thermal detail current after each refresh; flag when it aged out
   useEffect(() => {
     if (!selectedId) return;
@@ -124,7 +135,7 @@ export function useThermal() {
 
   return {
     enabled, setEnabled, classes, active, toggleClass, alertsOnly, setAlertsOnly, minFrp, setMinFrp,
-    windowIdx, setWindowIdx, data, stats, status, error, loading, selectedId, selected, selectedGone,
+    windowIdx, setWindowIdx, data, stats, status, conditions, error, loading, selectedId, selected, selectedGone,
     select, refresh, filters,
   };
 }

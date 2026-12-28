@@ -14,6 +14,7 @@ vi.mock('@/services/api', () => ({
   fetchThermalSources: vi.fn(async () => ({ type: 'FeatureCollection', features: [slim] })),
   fetchThermalStats: vi.fn(async () => ({ total_sources: 1, detections: 1, by_class: {}, alerts: { watch: 0, high: 0, critical: 0 } })),
   fetchThermalStatus: vi.fn(async () => ({})),
+  fetchConditions: vi.fn(async () => ({ available: false, sources: {} })),
   fetchThermalSource: vi.fn(() => new Promise(r => { releaseDetail = r; })),
 }));
 

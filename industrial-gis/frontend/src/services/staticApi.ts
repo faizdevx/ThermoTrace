@@ -72,6 +72,7 @@ export async function staticRequest<T>(path: string): Promise<T> {
     '/health': 'health.json', '/sync/status': 'sync_status.json', '/auth/me': 'auth_me.json',
     '/thermal/classes': 'thermal/classes.json', '/thermal/status': 'thermal/status.json',
     '/thermal/digest': 'thermal/digest.json', '/thermal/validation': 'thermal/validation.json',
+    '/thermal/conditions': 'thermal/conditions.json', '/feeds': 'feeds/index.json',
     '/facilities': 'facilities.json', '/boundaries/states': 'boundaries_states.json', '/boundaries/india': 'boundaries_india.json',
     '/dashboard': 'dashboard.json', '/alerts': 'alerts.json', '/statistics': 'statistics.json', '/filters/options': 'filter_options.json',
   };

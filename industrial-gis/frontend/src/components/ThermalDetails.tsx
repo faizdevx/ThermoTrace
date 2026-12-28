@@ -6,7 +6,7 @@ import { modelOpinion } from '@/components/modelOpinion';
 import { imageryEvidence } from '@/components/imageryEvidence';
 import { NewsPanel } from '@/components/NewsPanel';
 import { alertExplanation, siteTypeLabel } from '@/components/insights';
-import type { ThermalClassInfo, ThermalDetection, ThermalFeature, ThermalImagery, ThermalProperties, InsatSummary } from '@/types/industrial';
+import type { ThermalClassInfo, ThermalDetection, ThermalFeature, ThermalImagery, ThermalProperties, InsatSummary, SourceConditions } from '@/types/industrial';
 
 const NA = 'Not available';
 
@@ -115,6 +115,8 @@ interface Props {
   gone: boolean;
   onClose: () => void;
   insat?: InsatSummary | null;
+  conditions?: SourceConditions;
+  conditionsNote?: string;
 }
 
 const DEVIATION_STYLE: Record<Deviation, { bg: string; fg: string; label: string }> = {
@@ -193,7 +195,7 @@ function BaselineRow({ p }: { p: ThermalProperties }) {
   );
 }
 
-export function ThermalDetails({ feature, info, gone, onClose, insat }: Props) {
+export function ThermalDetails({ feature, info, gone, onClose, insat, conditions, conditionsNote }: Props) {
   const p = feature?.properties;
   const confirm = p && insat?.available ? insat.confirmed?.find(c => c.source_id === p.source_id) : undefined;
   const open = feature !== null;
@@ -249,6 +251,20 @@ export function ThermalDetails({ feature, info, gone, onClose, insat }: Props) {
             </div>
           )}
 
+          {conditions && (
+            <Row k="Wind and smoke now">
+              <div data-testid="wind-smoke" style={{ fontSize: 12.5, lineHeight: 1.45 }}>
+                {conditions.drift ? <div>{conditions.drift[0].toUpperCase() + conditions.drift.slice(1)}{conditions.wind_gust_kmh != null ? `, gusts ${conditions.wind_gust_kmh.toFixed(0)} km/h` : ''}.</div> : null}
+                {conditions.pm2_5 != null && (
+                  <div>Air nearby: PM2.5 {conditions.pm2_5.toFixed(0)} µg/m³{conditions.pm2_5_band ? ` (${conditions.pm2_5_band})` : ''}
+                    {conditions.pm10 != null ? `, PM10 ${conditions.pm10.toFixed(0)}` : ''}{conditions.co != null ? `, CO ${conditions.co.toFixed(0)} µg/m³` : ''}.</div>
+                )}
+                <div style={{ fontSize: 12, color: 'var(--tt-text-muted)', marginTop: 3 }}>
+                  Open-Meteo{conditions.time ? `, ${conditions.time.replace('T', ' ')} UTC` : ''}. {conditionsNote ?? 'Air quality is modelled for the area, not measured at the plant.'} The dashed wedge on the map is the next 10 km downwind.
+                </div>
+              </div>
+            </Row>
+          )}
           <Row k="Why this classification">
             <ul style={{ margin: '2px 0 0', paddingLeft: 18, fontSize: 12.5, fontWeight: 400, lineHeight: 1.5 }}>
               {p.reasons.map(r => <li key={r}>{r}</li>)}

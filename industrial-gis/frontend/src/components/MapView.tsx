@@ -10,6 +10,7 @@ import { escapeHtml, facilityPopupHtml } from '@/components/facilityPopup';
 import { createBasemap } from '@/components/basemap';
 import { cellOpacity, DENSITY_ZOOM, dominantClass, splitForZoom } from '@/components/thermalDensity';
 import type {
+  Conditions,
   BoundaryFeature,
   FeatureCollection,
   IndustrialSiteFeature,
@@ -116,6 +117,8 @@ interface MapViewProps {
   fitRequest: FitRequest | null;
   onSelectSite: (siteId: string) => void;
   onViewportChange?: (viewport: MapViewport) => void;
+  /** Wind at alerting sources: a downwind smoke plume is drawn for each one shown on the map. */
+  conditions?: Conditions | null;
   /** Classified FIRMS thermal sources (null = layer hidden). */
   thermal?: FeatureCollection<ThermalFeature> | null;
   thermalColors?: Record<string, string>;
@@ -133,10 +136,20 @@ export function thermalRadius(frpMax: number, zoom = 10): number {
   return Math.min(cap, Math.max(4, 3.5 + 1.7 * Math.sqrt(Math.max(frpMax, 0))));
 }
 
+/** Downwind wedge: from the source, `km` long, +/- `spread` degrees around the drift bearing. */
+export function plumeWedge(lat: number, lon: number, bearing: number, km: number, spread = 20): Array<[number, number]> {
+  const pts: Array<[number, number]> = [[lat, lon]];
+  for (let d = bearing - spread; d <= bearing + spread + 0.01; d += spread / 4) {
+    const r = (d * Math.PI) / 180;
+    pts.push([lat + (km / 111.32) * Math.cos(r), lon + (km / (111.32 * Math.cos((lat * Math.PI) / 180))) * Math.sin(r)]);
+  }
+  return pts;
+}
+
 export function MapView({
   sites: allSites, selectedSiteId, selectedSite, stateBoundaries, districtBoundaries,
   fitRequest, onSelectSite, onViewportChange,
-  thermal = null, thermalColors = {}, selectedThermalId = null, onSelectThermal, showSites = true, facilities = null,
+  conditions = null, thermal = null, thermalColors = {}, selectedThermalId = null, onSelectThermal, showSites = true, facilities = null,
 }: MapViewProps) {
   const sites = showSites ? allSites : null;
   const containerRef = useRef<HTMLDivElement>(null);
@@ -148,6 +161,7 @@ export function MapView({
   const districtLayerRef = useRef<L.GeoJSON | null>(null);
   const selectedIdRef = useRef<string | null>(selectedSiteId);
   const thermalLayerRef = useRef<L.LayerGroup | null>(null);
+  const plumeLayerRef = useRef<L.LayerGroup | null>(null);
   const facilityLayerRef = useRef<L.LayerGroup | null>(null);
   const footprintLayerRef = useRef<L.LayerGroup | null>(null);
   const thermalMarkersRef = useRef<Map<string, { marker: L.CircleMarker; sig: string }>>(new Map());
@@ -175,6 +189,7 @@ export function MapView({
     map.createPane('density').style.zIndex = '415';
     densityLayerRef.current = L.layerGroup([], { pane: 'density' }).addTo(map);
     thermalLayerRef.current = L.layerGroup([], { pane: 'thermal' }).addTo(map);
+    plumeLayerRef.current = L.layerGroup([], { pane: 'density' }).addTo(map);
     map.on('zoomend', () => setZoomLevel(Math.floor(map.getZoom())));
     setZoomLevel(Math.floor(map.getZoom()));
     map.createPane('facilities').style.zIndex = '410';
@@ -325,6 +340,23 @@ export function MapView({
       existing.set(p.source_id, { marker, sig });
     }
   }, [thermal, thermalColors, zoomLevel, selectedThermalId]);
+
+  useEffect(() => {
+    const layer = plumeLayerRef.current;
+    if (!layer) return;
+    layer.clearLayers();
+    if (!conditions?.available || !thermal) return;
+    const km = conditions.plume_km ?? 10;
+    for (const f of thermal.features) {
+      const c = conditions.sources[f.properties.source_id];
+      if (!c || c.drift_to_deg == null || (c.wind_kmh ?? 0) < 2) continue;
+      const [lon, lat] = f.geometry.coordinates;
+      L.polygon(plumeWedge(lat, lon, c.drift_to_deg, km), {
+        // below the thermal canvas, which takes the clicks; the source panel carries the words
+        pane: 'density', color: '#475569', weight: 1, dashArray: '3 3', fillColor: '#64748b', fillOpacity: 0.18, interactive: false,
+      }).addTo(layer);
+    }
+  }, [conditions, thermal]);
 
   useEffect(() => {
     const layer = facilityLayerRef.current;

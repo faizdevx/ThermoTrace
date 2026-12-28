@@ -635,6 +635,13 @@ def thermal_validation() -> dict[str, Any]:
     return insights.validation(_all_sources(), _alert_rows())
 
 
+@router.get("/thermal/conditions")
+def thermal_conditions() -> dict[str, Any]:
+    """Current wind (where the smoke drifts) and modelled PM2.5/PM10/CO at alerting sources and fire candidates."""
+    from backend.app.services import conditions
+    return conditions.conditions(_all_sources(), _alert_rows())
+
+
 @router.get("/thermal/sources")
 def thermal_sources(
     thermal_class: str | None = Query(default=None, description="comma-separated class ids"),

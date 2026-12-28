@@ -68,6 +68,16 @@ describe('ThermalDetails', () => {
     expect(screen.queryByTestId('insat-confirmed')).not.toBeInTheDocument();
   });
 
+  it('shows wind and modelled smoke when the source has conditions', () => {
+    const c = { wind_kmh: 12, wind_gust_kmh: 20, wind_from_deg: 270, drift_to_deg: 90, drift: 'smoke drifts to the east at 12 km/h (about 10 km in 50 min)',
+      pm2_5: 132.7, pm10: 136, co: 1311, pm2_5_band: 'very poor', time: '2026-12-28T08:00' };
+    render(<ThermalDetails feature={feature()} info={info} gone={false} onClose={() => {}} conditions={c} />);
+    const box = screen.getByTestId('wind-smoke').textContent ?? '';
+    expect(box).toMatch(/Smoke drifts to the east at 12 km\/h.*gusts 20 km\/h/);
+    expect(box).toMatch(/PM2.5 133 µg\/m³ \(very poor\)/);
+    expect(box).toMatch(/modelled/);
+  });
+
   it('shows an alert banner only when the source has an alert', () => {
     const { rerender } = render(<ThermalDetails feature={feature()} info={info} gone={false} onClose={() => {}} />);
     expect(screen.queryByText(/alert -/i)).not.toBeInTheDocument();

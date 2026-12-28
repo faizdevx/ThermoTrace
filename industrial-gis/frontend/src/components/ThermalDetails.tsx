@@ -6,7 +6,7 @@ import { modelOpinion } from '@/components/modelOpinion';
 import { imageryEvidence } from '@/components/imageryEvidence';
 import { NewsPanel } from '@/components/NewsPanel';
 import { alertExplanation, siteTypeLabel } from '@/components/insights';
-import type { ThermalClassInfo, ThermalDetection, ThermalFeature, ThermalImagery, ThermalProperties } from '@/types/industrial';
+import type { ThermalClassInfo, ThermalDetection, ThermalFeature, ThermalImagery, ThermalProperties, InsatSummary } from '@/types/industrial';
 
 const NA = 'Not available';
 
@@ -114,6 +114,7 @@ interface Props {
   info: ThermalClassInfo | undefined;
   gone: boolean;
   onClose: () => void;
+  insat?: InsatSummary | null;
 }
 
 const DEVIATION_STYLE: Record<Deviation, { bg: string; fg: string; label: string }> = {
@@ -192,8 +193,9 @@ function BaselineRow({ p }: { p: ThermalProperties }) {
   );
 }
 
-export function ThermalDetails({ feature, info, gone, onClose }: Props) {
+export function ThermalDetails({ feature, info, gone, onClose, insat }: Props) {
   const p = feature?.properties;
+  const confirm = p && insat?.available ? insat.confirmed?.find(c => c.source_id === p.source_id) : undefined;
   const open = feature !== null;
   const [lon, lat] = feature?.geometry.coordinates ?? [0, 0];
   const color = info?.color ?? '#64748b';
@@ -228,6 +230,13 @@ export function ThermalDetails({ feature, info, gone, onClose }: Props) {
           {gone && (
             <div role="alert" style={{ margin: '4px 0 10px', padding: '8px 10px', borderRadius: 10, background: '#fef2f2', border: '1px solid #fecaca', color: '#991b1b', fontSize: 12 }}>
               This source has no detections in the current window any more. Values are the last known ones.
+            </div>
+          )}
+          {confirm && (
+            <div data-testid="insat-confirmed" style={{ margin: '4px 0 10px', padding: '8px 10px', borderRadius: 10, background: '#ecfdf5', border: '1px solid #6ee7b7', color: '#065f46', fontSize: 12 }}>
+              <strong>Confirmed by INSAT</strong> - ISRO's geostationary satellite also saw fire within {insat?.radius_km ?? 5} km
+              ({confirm.pixels} pixel{confirm.pixels === 1 ? '' : 's'}, latest {new Date(confirm.last).toUTCString().slice(5, 22)} UTC).
+              INSAT pixels are about 4 km wide, so this confirms heat in the area, not at this exact site.
             </div>
           )}
           {p.alert_level && (

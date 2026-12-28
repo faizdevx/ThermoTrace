@@ -285,12 +285,19 @@ export interface ThermalStats {
   backend: string;
 }
 
+/** INSAT-3DR/3DS corroboration from the refresh cycle (industrial-data/src/thermal/insat.py). */
+export interface InsatSummary {
+  available: boolean; note?: string; pixels?: number; granules?: number; radius_km?: number; window_hours?: number;
+  confirmed?: Array<{ source_id: string; pixels: number; last: string }>; confirmed_total?: number;
+  leads?: Array<{ lat: number; lon: number; pixels: number; first: string; last: string; satellites: string[] }>; leads_total?: number;
+}
+
 export interface ThermalStatus {
   available: boolean;
   backend?: string;
   reason?: string;
   summary?: { sources?: number; detections?: number; window_days?: number; alerts?: number; facilities_indexed?: number;
-    state_change?: StateChange | null };
+    state_change?: StateChange | null; insat?: InsatSummary | null };
   status?: { last_success_at?: string; latest_detection_at?: string; last_error?: string | null; state?: string };
   replay?: { active: boolean; finished?: boolean; scenario: string; title: string; virtual_time: string; from: string; to: string; speed?: number | null };
   freshness?: { state: 'live' | 'delayed' | 'replay'; last_refresh_age_seconds: number | null; latest_detection_age_seconds: number | null; note: string };

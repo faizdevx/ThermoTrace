@@ -730,6 +730,7 @@ export default function App() {
         info={thermal.classes.find(c => c.id === thermal.selected?.properties.thermal_class)}
         gone={thermal.selectedGone}
         onClose={() => thermal.select(null)}
+        insat={thermal.status?.summary?.insat}
       />
       <AlertInbox alerts={alerts} open={showInbox} onClose={() => setShowInbox(false)}
         onLocate={a => { thermal.select(a.source_id); setShowInbox(false); }} />

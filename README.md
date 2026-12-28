@@ -510,6 +510,16 @@ Code: see `LICENSE`. Data: © OpenStreetMap contributors (ODbL 1.0); NASA FIRMS 
 | **3D Globe** | The same sources as columns whose height grows with fire power, on NASA satellite imagery. Opens on Blue Marble; daily true colour, night lights, streets and terrain relief are one click away. |
 | **Dashboard** | Alerts today, source totals, industrial share, the **daily digest**, **compared with the same month last year**, class mix over time, top states, the model card and **How reliable is this?** (below). *Newest detection* also says when the data was last checked, so a quiet night does not look like a frozen site. |
 
+### Second satellite: ISRO INSAT-3DR / INSAT-3DS
+
+The refresh cycle also reads ISRO's active-fire product from MOSDAC (`3RIMG_L2P_FIR` from INSAT-3DR and `3SIMG_L2P_FIR` from INSAT-3DS): one KML file every 30 minutes, usually about an hour behind real time. A geostationary pixel is about 4 km wide, too coarse to name a factory, so INSAT does not create sources. It corroborates them:
+
+- a VIIRS source with an INSAT fire pixel within 5 km and 3 hours of its detections gets a **Confirmed by INSAT** box in its panel;
+- INSAT fire pixels with no VIIRS source within 5 km are listed in `/thermal/status` (`summary.insat.leads`) as early leads for the next VIIRS pass;
+- the thermal panel says how many sources were confirmed and how many scans were read.
+
+Searching MOSDAC is open, but downloading the files needs a free MOSDAC account (https://mosdac.gov.in/signup/). Set `MOSDAC_USERNAME` and `MOSDAC_PASSWORD` in `.env`, or as GitHub repository secrets for the live site. Without them the INSAT step is skipped and the site runs on NASA FIRMS alone. Endpoints follow MOSDAC's own download client (`mdapi.py`). Code: `industrial-data/src/thermal/insat.py`.
+
 ### Realism update (late December 2026)
 
 | Change | What it does | Where |

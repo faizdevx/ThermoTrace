@@ -2,6 +2,7 @@ import { Icon } from '@/components/Icon';
 import { useState } from 'react';
 import { thermalExportUrl } from '@/services/api';
 import { WINDOWS, type useThermal } from '@/hooks/useThermal';
+import type { InsatSummary } from '@/types/industrial';
 import { formatAge } from '@/components/LiveStatus';
 import { useNarrow } from '@/hooks/useNarrow';
 import { useAuth } from '@/hooks/useAuth';
@@ -14,6 +15,12 @@ const box: React.CSSProperties = {
   boxShadow: '0 2px 16px rgba(15,23,42,0.16)', fontFamily: "'IBM Plex Sans', sans-serif", fontSize: 12,
   maxHeight: 'calc(100% - 90px)', overflowY: 'auto',
 };
+
+function insatLine(i: InsatSummary | null | undefined): string {
+  if (!i) return 'Second satellite (ISRO INSAT): not run yet.';
+  if (!i.available) return `Second satellite (ISRO INSAT): off - ${i.note ?? 'unavailable'}.`;
+  return `Second satellite (ISRO INSAT): ${i.confirmed_total ?? 0} source(s) confirmed, ${i.leads_total ?? 0} INSAT-only lead(s) from ${i.granules ?? 0} half-hourly scans.`;
+}
 
 export function ThermalControls({ t }: { t: ThermalState }) {
   const narrow = useNarrow();
@@ -63,6 +70,9 @@ export function ThermalControls({ t }: { t: ThermalState }) {
                 {t.data ? <> · {t.data.features.filter(f => f.properties.alert_level).length} alerting</> : null}
                 {t.classes.some(c => !t.active.has(c.id)) ? <> · {t.classes.length - t.active.size} class(es) hidden</> : null}
                 . Grey dots are routine heat, normal for that spot.
+              </p>
+              <p data-testid="insat-status" style={{ margin: '0 0 6px', fontSize: 12, color: 'var(--tt-text-muted)' }}>
+                {insatLine(t.status?.summary?.insat)}
               </p>
               <div role="group" aria-label="Thermal classes">
                 {t.classes.map(c => (

@@ -65,7 +65,10 @@ jobs:
         id: cycle
         continue-on-error: true    # FIRMS down: publish the last state, the status shows how old it is
         working-directory: industrial-data
-        env: { FIRMS_MAP_KEY: "${{ secrets.FIRMS_MAP_KEY }}" }
+        env:
+          FIRMS_MAP_KEY: "${{ secrets.FIRMS_MAP_KEY }}"
+          MOSDAC_USERNAME: "${{ secrets.MOSDAC_USERNAME }}"   # INSAT second satellite; empty = skipped
+          MOSDAC_PASSWORD: "${{ secrets.MOSDAC_PASSWORD }}"
         run: python -m src.thermal.cli refresh
 
       - name: Updated state

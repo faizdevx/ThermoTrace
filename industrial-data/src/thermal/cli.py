@@ -23,7 +23,7 @@ from pathlib import Path
 import pandas as pd
 
 from . import baseline as baseline_mod
-from . import pipeline, providers, store
+from . import insat, pipeline, providers, store
 from .sites import SiteIndex
 
 logger = logging.getLogger("thermotrace.thermal")
@@ -108,6 +108,7 @@ def refresh_once(out_dir: Path, window_days: int, use_landcover: bool = True, in
                                   use_landcover=use_landcover, cache_dir=out_dir, baseline=load_baseline(sites),
                                   model=model, facilities=fac_frame)
         _attach_imagery(result, out_dir)
+        insat.attach(result)
         store.write_snapshot(out_dir, result)
         run_id = None
         dsn = os.getenv("DATABASE_URL")

@@ -58,6 +58,16 @@ describe('ThermalDetails', () => {
     expect(screen.getByTestId('timeline-usual').textContent).toBe('usual max 9.8 MW');
   });
 
+  it('shows the INSAT confirmation only for sources the second satellite also saw', () => {
+    const insat = { available: true, radius_km: 5, confirmed: [{ source_id: 'ts-2190_8510', pixels: 2, last: '2026-12-28T04:15:00+00:00' }] };
+    const { rerender } = render(<ThermalDetails feature={feature()} info={info} gone={false} onClose={() => {}} insat={insat} />);
+    expect(screen.getByTestId('insat-confirmed').textContent).toMatch(/Confirmed by INSAT.*within 5 km.*2 pixels/);
+    rerender(<ThermalDetails feature={feature({ source_id: 'other' })} info={info} gone={false} onClose={() => {}} insat={insat} />);
+    expect(screen.queryByTestId('insat-confirmed')).not.toBeInTheDocument();
+    rerender(<ThermalDetails feature={feature()} info={info} gone={false} onClose={() => {}} insat={{ available: false, note: 'no MOSDAC account configured' }} />);
+    expect(screen.queryByTestId('insat-confirmed')).not.toBeInTheDocument();
+  });
+
   it('shows an alert banner only when the source has an alert', () => {
     const { rerender } = render(<ThermalDetails feature={feature()} info={info} gone={false} onClose={() => {}} />);
     expect(screen.queryByText(/alert -/i)).not.toBeInTheDocument();
